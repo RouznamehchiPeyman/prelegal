@@ -1,6 +1,6 @@
 # Legal document templates
 
-Agreement templates that Prelegal can customise for a user. `catalog.json` is the index; each `.md` file is one template.
+Agreement templates that Prelegal can customise for a user. [`catalog.json`](../catalog.json) in the project root is the index; every other `.md` file here is one template.
 
 ## Catalog entries
 
@@ -31,7 +31,7 @@ Fields are marked in the text with a span whose class says where the value is de
 
 ## Editing
 
-Don't edit the template files: they are exact upstream copies. Customise a copy at runtime. After updating from upstream, update `catalog.json` and run:
+Don't edit the template files: they are exact upstream copies. Customise a copy at runtime. After updating from upstream, update `../catalog.json` and run this from the project root:
 
 ```console
 python3 -m unittest discover tests
@@ -39,6 +39,6 @@ python3 -m unittest discover tests
 
 ## License
 
-The templates are by [Common Paper](https://commonpaper.com), used unmodified under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The repository's MIT license does not cover them. Documents generated from them must keep the attribution and say that changes were made.
+Everything in this directory is under CC BY 4.0; see [`LICENSE.txt`](LICENSE.txt). The templates are by [Common Paper](https://commonpaper.com), used unmodified under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The repository's MIT license does not cover them. Documents generated from them must keep the attribution and say that changes were made.
 
 These templates are not legal advice.

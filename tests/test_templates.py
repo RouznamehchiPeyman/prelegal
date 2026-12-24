@@ -1,4 +1,4 @@
-"""Checks that templates/catalog.json and the template files agree.
+"""Checks that catalog.json and the template files agree.
 
 Run with: python3 -m unittest discover tests
 """
@@ -8,7 +8,9 @@ import re
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent / "templates"
+ROOT = Path(__file__).resolve().parent.parent
+CATALOG = ROOT / "catalog.json"
+TEMPLATES = ROOT / "templates"
 FIELD = re.compile(r'<span class="([a-z]+)_link"[^>]*>([^<]*)</span>')
 
 
@@ -27,8 +29,19 @@ def extract_fields(text):
 class TemplateDatasetTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.catalog = json.loads((ROOT / "catalog.json").read_text(encoding="utf-8"))
+        cls.catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
         cls.templates = cls.catalog["templates"]
+
+    def test_entries_have_name_description_and_filename(self):
+        for t in self.templates:
+            for key in ("name", "description", "filename"):
+                with self.subTest(t.get("id"), key=key):
+                    self.assertTrue(t.get(key, "").strip())
+
+    def test_license_file_states_cc_by_4(self):
+        text = (TEMPLATES / "LICENSE.txt").read_text(encoding="utf-8")
+        self.assertIn("CC BY 4.0", text)
+        self.assertIn(self.catalog["license"]["url"], text)
 
     def test_ids_are_unique(self):
         ids = [t["id"] for t in self.templates]
@@ -36,7 +49,7 @@ class TemplateDatasetTest(unittest.TestCase):
 
     def test_every_template_file_is_catalogued_once(self):
         listed = sorted(t["filename"] for t in self.templates)
-        on_disk = sorted(p.name for p in ROOT.glob("*.md") if p.name != "README.md")
+        on_disk = sorted(p.name for p in TEMPLATES.glob("*.md") if p.name != "README.md")
         self.assertEqual(listed, on_disk)
 
     def test_related_templates_exist(self):
@@ -48,13 +61,13 @@ class TemplateDatasetTest(unittest.TestCase):
     def test_files_match_checksums(self):
         for t in self.templates:
             with self.subTest(t["id"]):
-                data = (ROOT / t["filename"]).read_bytes()
+                data = (TEMPLATES / t["filename"]).read_bytes()
                 self.assertEqual(hashlib.sha256(data).hexdigest(), t["sha256"])
 
     def test_fields_match_markup(self):
         for t in self.templates:
             with self.subTest(t["id"]):
-                text = (ROOT / t["filename"]).read_text(encoding="utf-8")
+                text = (TEMPLATES / t["filename"]).read_text(encoding="utf-8")
                 listed = {f["name"]: set(f["sources"]) for f in t["fields"]}
                 self.assertEqual(listed, extract_fields(text))
 
