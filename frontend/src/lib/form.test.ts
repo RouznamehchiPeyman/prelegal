@@ -1,0 +1,76 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import * as fontkit from "fontkit";
+import { describe, expect, it } from "vitest";
+import { EMPTY_FORM, GOVERNING_LAWS, validateForm } from "./form";
+import { COMPLETE_FORM } from "./test-form";
+
+describe("validateForm", () => {
+  it("accepts a complete form without the optional fields", () => {
+    expect(validateForm(COMPLETE_FORM)).toEqual({});
+  });
+
+  it("reports every missing required field", () => {
+    expect(Object.keys(validateForm(EMPTY_FORM)).sort()).toEqual([
+      "effectiveDate", "governingLaw", "jurisdiction",
+      "party1Address", "party1Company", "party1Name",
+      "party2Address", "party2Company", "party2Name",
+    ]);
+  });
+
+  it("treats blank space as missing", () => {
+    expect(validateForm({ ...COMPLETE_FORM, party1Name: "  \n" })).toHaveProperty("party1Name");
+  });
+
+  it.each(["", "0", "1.5", "-1", "100", "two"])("rejects %j years", (years) => {
+    expect(validateForm({ ...COMPLETE_FORM, mndaTermYears: years })).toHaveProperty(
+      "mndaTermYears",
+    );
+  });
+
+  it("ignores the number of years when the term is open-ended", () => {
+    const form = {
+      ...COMPLETE_FORM,
+      mndaTerm: "continues" as const,
+      mndaTermYears: "",
+      confidentialityTerm: "perpetual" as const,
+      confidentialityYears: "",
+    };
+    expect(validateForm(form)).toEqual({});
+  });
+
+  it("limits party details so the signature table fits on a page", () => {
+    const form = {
+      ...COMPLETE_FORM,
+      party1Title: "x".repeat(121),
+      party1Address: "x".repeat(301),
+      party2Address: "x\n".repeat(9),
+    };
+    expect(Object.keys(validateForm(form)).sort()).toEqual([
+      "party1Address", "party1Title", "party2Address",
+    ]);
+  });
+
+  it("offers the 50 states and DC", () => {
+    expect(new Set(GOVERNING_LAWS).size).toBe(51);
+  });
+
+  it("rejects characters the PDF font can't draw, and accepts only ones it can", () => {
+    expect(validateForm({ ...COMPLETE_FORM, party1Company: "株式会社" })).toHaveProperty(
+      "party1Company",
+    );
+    expect(validateForm({ ...COMPLETE_FORM, party1Company: "Żółć & Ødegård “Δοκιμή” Компания" })).toEqual({});
+
+    const undrawable: string[] = [];
+    for (const file of ["Tinos-Regular.ttf", "Tinos-Bold.ttf"]) {
+      const font = fontkit.create(readFileSync(path.resolve("public/fonts", file))) as fontkit.Font;
+      for (let code = 0x20; code < 0x2fff; code++) {
+        const char = String.fromCodePoint(code);
+        if (!/\p{Assigned}/u.test(char) || /\s/.test(char)) continue;
+        const accepted = !validateForm({ ...COMPLETE_FORM, party1Company: char }).party1Company;
+        if (accepted && !font.hasGlyphForCodePoint(code)) undrawable.push(code.toString(16));
+      }
+    }
+    expect(undrawable).toEqual([]);
+  });
+});

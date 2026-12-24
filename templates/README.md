@@ -27,7 +27,7 @@ Fields are marked in the text with a span whose class says where the value is de
 ## Known gaps
 
 - Upstream only publishes a cover page in Markdown for the Mutual NDA. The other templates are standard terms only, so the app must collect and present their field values itself.
-- The Mutual NDA cover page refers to Standard Terms version 1.0, but the standard terms published beside it are version 1.1. Resolve this before generating a final NDA.
+- The Mutual NDA cover page refers to Standard Terms version 1.0, but the standard terms published beside it are version 1.1. The app in `frontend/` updates the reference in the NDAs it generates.
 
 ## Editing
 
