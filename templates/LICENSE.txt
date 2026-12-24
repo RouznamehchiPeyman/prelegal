@@ -1,0 +1,14 @@
+Everything in this directory is licensed under the Creative Commons
+Attribution 4.0 International License (CC BY 4.0).
+
+License summary: https://creativecommons.org/licenses/by/4.0/
+Full legal text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+The agreement templates are by Common Paper (https://commonpaper.com) and were
+copied from https://github.com/CommonPaper. Their text is unmodified; files were
+renamed. The exact source of each file is listed in ../catalog.json.
+
+If you share these templates or documents adapted from them, credit Common
+Paper, link to the license and say whether you made changes.
+
+The MIT License in the project root does not apply to this directory.

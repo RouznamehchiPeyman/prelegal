@@ -1,0 +1,324 @@
+{
+  "license": {
+    "name": "CC BY 4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "Common Paper (https://commonpaper.com)"
+  },
+  "templates": [
+    {
+      "id": "mutual-nda-cover-page",
+      "name": "Mutual NDA Cover Page",
+      "type": "cover-page",
+      "description": "Fill-in cover page for the Mutual NDA: purpose, dates, terms, governing law and signatures. Blanks are in [square brackets].",
+      "filename": "mutual-nda-cover-page.md",
+      "version": "1.0",
+      "source_url": "https://github.com/CommonPaper/Mutual-NDA/blob/0669ba422880cb20e6ff370a771c00137ffb08e0/Mutual-NDA-coverpage.md",
+      "sha256": "5e123570a493db48321580966173d3a20a3f2f1de4080e9e5c75196370cb9fd9",
+      "related": [
+        "mutual-nda"
+      ],
+      "fields": []
+    },
+    {
+      "id": "mutual-nda",
+      "name": "Mutual Non-Disclosure Agreement",
+      "type": "agreement",
+      "description": "Lets two parties share confidential information with each other while protecting both.",
+      "filename": "mutual-nda.md",
+      "version": "1.1",
+      "source_url": "https://github.com/CommonPaper/Mutual-NDA/blob/0669ba422880cb20e6ff370a771c00137ffb08e0/Mutual-NDA.md",
+      "sha256": "47bc2ee40ea607100dbdaa239e9ab0cd534f97add567f03ccc78ca43840aaa7b",
+      "related": [
+        "mutual-nda-cover-page"
+      ],
+      "fields": [
+        { "name": "Effective Date", "sources": ["coverpage"] },
+        { "name": "Governing Law", "sources": ["coverpage"] },
+        { "name": "Jurisdiction", "sources": ["coverpage"] },
+        { "name": "MNDA Term", "sources": ["coverpage"] },
+        { "name": "Purpose", "sources": ["coverpage"] },
+        { "name": "Term of Confidentiality", "sources": ["coverpage"] }
+      ]
+    },
+    {
+      "id": "cloud-service-agreement",
+      "name": "Cloud Service Agreement",
+      "type": "agreement",
+      "description": "Terms for selling and buying cloud software and SaaS products.",
+      "filename": "cloud-service-agreement.md",
+      "version": "3.0",
+      "source_url": "https://github.com/CommonPaper/CSA/blob/3efceb01e3c8bfb7b302a5f34975aa2b084026a3/CSA.md",
+      "sha256": "cd8015f5f0a2030b424acd5f3efbaef12ffc0a6e269d57db6b8aad42bb1d5e28",
+      "related": [
+        "service-level-agreement",
+        "data-processing-agreement",
+        "ai-addendum"
+      ],
+      "fields": [
+        { "name": "Chosen Courts", "sources": ["keyterms"] },
+        { "name": "Customer", "sources": ["coverpage"] },
+        { "name": "Customer Covered Claim", "sources": ["keyterms"] },
+        { "name": "DPA", "sources": ["keyterms"] },
+        { "name": "Effective Date", "sources": ["keyterms"] },
+        { "name": "General Cap Amount", "sources": ["keyterms"] },
+        { "name": "Governing Law", "sources": ["keyterms"] },
+        { "name": "Non-Renewal Notice Date", "sources": ["orderform"] },
+        { "name": "Order Date", "sources": ["orderform"] },
+        { "name": "Provider", "sources": ["coverpage"] },
+        { "name": "Provider Covered Claim", "sources": ["keyterms"] },
+        { "name": "Subscription Period", "sources": ["orderform"] },
+        { "name": "Technical Support", "sources": ["orderform"] }
+      ]
+    },
+    {
+      "id": "service-level-agreement",
+      "name": "Service Level Agreement",
+      "type": "addendum",
+      "description": "Uptime and support response-time commitments, with service credits, for use with the Cloud Service Agreement.",
+      "filename": "service-level-agreement.md",
+      "version": "2.0",
+      "source_url": "https://github.com/CommonPaper/SLA/blob/5b0e6336f058a66c4976d70ecabf1f5fb9ef3af4/sla.md",
+      "sha256": "6dd783192c644bdc1f00849d27e294578af11cd06148c7b566805ebef38f026a",
+      "related": [
+        "cloud-service-agreement"
+      ],
+      "fields": [
+        { "name": "Customer", "sources": ["coverpage"] },
+        { "name": "Provider", "sources": ["coverpage"] },
+        { "name": "Response Time Credit", "sources": ["orderform"] },
+        { "name": "Scheduled Downtime", "sources": ["orderform"] },
+        { "name": "Subscription Period", "sources": ["orderform"] },
+        { "name": "Support Channel", "sources": ["orderform"] },
+        { "name": "Target Response Time", "sources": ["orderform"] },
+        { "name": "Target Uptime", "sources": ["orderform"] },
+        { "name": "Uptime Credit", "sources": ["orderform"] }
+      ]
+    },
+    {
+      "id": "data-processing-agreement",
+      "name": "Data Processing Agreement",
+      "type": "addendum",
+      "description": "Covers how a provider processes personal data for a customer, including GDPR and UK data transfers.",
+      "filename": "data-processing-agreement.md",
+      "version": null,
+      "source_url": "https://github.com/CommonPaper/DPA/blob/8cf2c3fb2455cd5e205f1c5dfc3e9f5bd7b057de/DPA.md",
+      "sha256": "66264f881aeca13d1c9f54a11954c158d142dc2408d57474a1586d8aabab4b55",
+      "related": [
+        "cloud-service-agreement",
+        "professional-services-agreement",
+        "partnership-agreement"
+      ],
+      "fields": [
+        { "name": "Agreement", "sources": ["keyterms"] },
+        { "name": "Approved Subprocessors", "sources": ["keyterms"] },
+        { "name": "Categories of Data Subjects", "sources": ["keyterms"] },
+        { "name": "Categories of Personal Data", "sources": ["keyterms"] },
+        { "name": "Customer", "sources": ["keyterms"] },
+        { "name": "Duration of Processing", "sources": ["keyterms"] },
+        { "name": "Frequency of Transfer", "sources": ["keyterms"] },
+        { "name": "Governing Member State", "sources": ["keyterms"] },
+        { "name": "Nature and Purpose of Processing", "sources": ["keyterms"] },
+        { "name": "Provider", "sources": ["keyterms"] },
+        { "name": "Provider Security Contact", "sources": ["keyterms"] },
+        { "name": "Security Policy", "sources": ["keyterms"] },
+        { "name": "Special Category Data", "sources": ["keyterms"] },
+        { "name": "Special Category Data Restrictions or Safeguards", "sources": ["keyterms"] }
+      ]
+    },
+    {
+      "id": "design-partner-agreement",
+      "name": "Design Partner Agreement",
+      "type": "agreement",
+      "description": "Gives an early user access to a product in development in exchange for feedback.",
+      "filename": "design-partner-agreement.md",
+      "version": null,
+      "source_url": "https://github.com/CommonPaper/Design-Partner-Agreement/blob/ea1129ec3599f33e90c32f0f03ee6d016d46ec55/design-partner-agreement.md",
+      "sha256": "778f8432394241e37157cb3951a5b048edbf40aac8a6a3948a1c78bc44fc6bab",
+      "related": [],
+      "fields": [
+        { "name": "Chosen Courts", "sources": ["keyterms"] },
+        { "name": "Effective Date", "sources": ["keyterms"] },
+        { "name": "Fees", "sources": ["keyterms"] },
+        { "name": "Governing Law", "sources": ["keyterms"] },
+        { "name": "Notice Address", "sources": ["keyterms"] },
+        { "name": "Partner", "sources": ["keyterms"] },
+        { "name": "Program", "sources": ["keyterms"] },
+        { "name": "Provider", "sources": ["keyterms"] },
+        { "name": "Term", "sources": ["keyterms"] }
+      ]
+    },
+    {
+      "id": "professional-services-agreement",
+      "name": "Professional Services Agreement",
+      "type": "agreement",
+      "description": "Terms for services and deliverables provided under statements of work.",
+      "filename": "professional-services-agreement.md",
+      "version": null,
+      "source_url": "https://github.com/CommonPaper/PSA/blob/3fb650a72d229f6d6e6d64abebae5e83c6699535/psa.md",
+      "sha256": "cc11a7dd556e0c1512aed33516dd9d283e5db276e55123a142706ef3ec7f0f1e",
+      "related": [
+        "data-processing-agreement"
+      ],
+      "fields": [
+        { "name": "Additional Warranties", "sources": ["keyterms"] },
+        { "name": "Chosen Courts", "sources": ["keyterms"] },
+        { "name": "Customer", "sources": ["keyterms"] },
+        { "name": "Customer Covered Claim", "sources": ["keyterms"] },
+        { "name": "Customer Obligations", "sources": ["sow"] },
+        { "name": "Customer Policies", "sources": ["keyterms"] },
+        { "name": "DPA", "sources": ["keyterms"] },
+        { "name": "Deliverable", "sources": ["sow"] },
+        { "name": "Effective Date", "sources": ["keyterms"] },
+        { "name": "Fees", "sources": ["sow"] },
+        { "name": "General Cap Amount", "sources": ["keyterms"] },
+        { "name": "Governing Law", "sources": ["keyterms"] },
+        { "name": "Increased Cap Amount", "sources": ["keyterms"] },
+        { "name": "Increased Claims", "sources": ["keyterms"] },
+        { "name": "Insurance Minimums", "sources": ["keyterms"] },
+        { "name": "Payment Period", "sources": ["sow"] },
+        { "name": "Provider", "sources": ["keyterms"] },
+        { "name": "Provider Covered Claim", "sources": ["keyterms"] },
+        { "name": "Rejection Period", "sources": ["sow"] },
+        { "name": "Resubmission Period", "sources": ["sow"] },
+        { "name": "SOW Term", "sources": ["keyterms"] },
+        { "name": "Security Policy", "sources": ["keyterms"] },
+        { "name": "Time of Assignment", "sources": ["sow"] },
+        { "name": "Unlimited Claims", "sources": ["keyterms"] }
+      ]
+    },
+    {
+      "id": "partnership-agreement",
+      "name": "Partnership Agreement",
+      "type": "agreement",
+      "description": "Terms for two companies working together, covering obligations, payment and brand use.",
+      "filename": "partnership-agreement.md",
+      "version": "1.2",
+      "source_url": "https://github.com/CommonPaper/Partnership-Agreement/blob/3640c2e4e259ed88e992fe80217376ef7b42c911/Partnership-Agreement.md",
+      "sha256": "a01d2bd0b90319b697b2bbbddfa7aef9e7a63d95a057dd3ddf23a0ae1bbd1fa2",
+      "related": [
+        "data-processing-agreement"
+      ],
+      "fields": [
+        { "name": "Additional Warranties", "sources": ["keyterms"] },
+        { "name": "Brand Guidelines", "sources": ["keyterms"] },
+        { "name": "Chosen Courts", "sources": ["keyterms"] },
+        { "name": "Company", "sources": ["keyterms"] },
+        { "name": "Company Covered Claim", "sources": ["keyterms"] },
+        { "name": "DPA", "sources": ["keyterms"] },
+        { "name": "Effective Date", "sources": ["keyterms"] },
+        { "name": "End Date", "sources": ["businessterms"] },
+        { "name": "General Cap Amount", "sources": ["keyterms"] },
+        { "name": "Governing Law", "sources": ["keyterms"] },
+        { "name": "Increased Cap Amount", "sources": ["keyterms"] },
+        { "name": "Increased Claims", "sources": ["keyterms"] },
+        { "name": "Obligations", "sources": ["businessterms"] },
+        { "name": "Partner", "sources": ["keyterms"] },
+        { "name": "Partner Covered Claim", "sources": ["keyterms"] },
+        { "name": "Payment Process", "sources": ["businessterms"] },
+        { "name": "Payment Schedule", "sources": ["businessterms"] },
+        { "name": "Territory", "sources": ["businessterms"] },
+        { "name": "Unlimited Claims", "sources": ["keyterms"] }
+      ]
+    },
+    {
+      "id": "business-associate-agreement",
+      "name": "Business Associate Agreement",
+      "type": "addendum",
+      "description": "HIPAA terms for a provider that handles protected health information for a company.",
+      "filename": "business-associate-agreement.md",
+      "version": "1.0",
+      "source_url": "https://github.com/CommonPaper/BAA/blob/5f1fd992df1d0c78bf69997e1881e4107fa75695/BAA.md",
+      "sha256": "2f8f61068ea5284a7cc8857c3fa049ec10a12bed83aa93ed27991f917f338a8c",
+      "related": [],
+      "fields": [
+        { "name": "Agreement", "sources": ["keyterms"] },
+        { "name": "BAA Effective Date", "sources": ["keyterms"] },
+        { "name": "Breach Notification Period", "sources": ["keyterms"] },
+        { "name": "Company", "sources": ["keyterms"] },
+        { "name": "Limitations", "sources": ["keyterms"] },
+        { "name": "Provider", "sources": ["keyterms"] }
+      ]
+    },
+    {
+      "id": "software-license-agreement",
+      "name": "Software License Agreement",
+      "type": "agreement",
+      "description": "Terms for licensing software that the customer installs on its own systems.",
+      "filename": "software-license-agreement.md",
+      "version": "1.1",
+      "source_url": "https://github.com/CommonPaper/Software-License-Agreement/blob/8ea7de38148a8a0c235b7aaf31487028c2e519ca/Software-License-Agreement.md",
+      "sha256": "808bc3662d7e65b9d52ae3b76cf0a0b71a4c5be2e41191871b37453895840365",
+      "related": [
+        "ai-addendum"
+      ],
+      "fields": [
+        { "name": "Additional Warranties", "sources": ["keyterms"] },
+        { "name": "Chosen Courts", "sources": ["keyterms"] },
+        { "name": "Customer", "sources": ["coverpage"] },
+        { "name": "Customer Covered Claim", "sources": ["keyterms"] },
+        { "name": "Deletion Procedure", "sources": ["orderform"] },
+        { "name": "Effective Date", "sources": ["keyterms"] },
+        { "name": "General Cap Amount", "sources": ["keyterms"] },
+        { "name": "Governing Law", "sources": ["keyterms"] },
+        { "name": "Increased Cap Amount", "sources": ["keyterms"] },
+        { "name": "Increased Claims", "sources": ["keyterms"] },
+        { "name": "License Limits", "sources": ["orderform"] },
+        { "name": "Non-Renewal Notice Date", "sources": ["orderform"] },
+        { "name": "Order Date", "sources": ["orderform"] },
+        { "name": "Payment Process", "sources": ["orderform"] },
+        { "name": "Permitted Uses", "sources": ["orderform"] },
+        { "name": "Provider", "sources": ["coverpage"] },
+        { "name": "Provider Covered Claim", "sources": ["keyterms"] },
+        { "name": "Subscription Period", "sources": ["orderform"] },
+        { "name": "Unlimited Claims", "sources": ["keyterms"] },
+        { "name": "Warranty Period", "sources": ["orderform"] }
+      ]
+    },
+    {
+      "id": "pilot-agreement",
+      "name": "Pilot Agreement",
+      "type": "agreement",
+      "description": "Short-term trial of a product before a longer commercial commitment.",
+      "filename": "pilot-agreement.md",
+      "version": "1.1",
+      "source_url": "https://github.com/CommonPaper/Pilot-Agreement/blob/5e7cdd4678cd9d6b3178872cce4a01d632f41f14/Pilot-Agreement.md",
+      "sha256": "a7cf8decf157093a0d0acd1f35668980c7667e06de6aae3798b996397752b0c3",
+      "related": [
+        "cloud-service-agreement",
+        "software-license-agreement"
+      ],
+      "fields": [
+        { "name": "Chosen Courts", "sources": ["orderform"] },
+        { "name": "Customer", "sources": ["orderform"] },
+        { "name": "Effective Date", "sources": ["orderform"] },
+        { "name": "General Cap Amount", "sources": ["orderform"] },
+        { "name": "Governing Law", "sources": ["orderform"] },
+        { "name": "Notice Address", "sources": ["orderform"] },
+        { "name": "Pilot Period", "sources": ["orderform"] },
+        { "name": "Provider", "sources": ["orderform"] }
+      ]
+    },
+    {
+      "id": "ai-addendum",
+      "name": "AI Addendum",
+      "type": "addendum",
+      "description": "Adds terms for AI features to an existing agreement: inputs, outputs and model training.",
+      "filename": "ai-addendum.md",
+      "version": "1.0",
+      "source_url": "https://github.com/CommonPaper/AI-Addendum/blob/6d9b044df73a2477c177e5989fca7f8d27df9387/AI-Addendum.md",
+      "sha256": "49d44a8ef0d5b0cadfc75abda509683d30e6a45af4ab29c6304a1e1a4d544be7",
+      "related": [
+        "cloud-service-agreement",
+        "software-license-agreement"
+      ],
+      "fields": [
+        { "name": "Customer", "sources": ["coverpage"] },
+        { "name": "Improvement Restrictions", "sources": ["coverpage"] },
+        { "name": "Provider", "sources": ["coverpage"] },
+        { "name": "Training Data", "sources": ["coverpage"] },
+        { "name": "Training Purposes", "sources": ["coverpage"] },
+        { "name": "Training Restrictions", "sources": ["coverpage"] }
+      ]
+    }
+  ]
+}

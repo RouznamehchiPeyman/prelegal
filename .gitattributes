@@ -1,0 +1,2 @@
+# Keep template text byte-identical to upstream (checksummed in /catalog.json)
+templates/*.md -text
