@@ -18,10 +18,12 @@ function useField(name: FieldKey) {
     value: context.form[name] as string,
     error,
     set: (value: string) => context.setField(name, value),
-    /** Attributes shared by every control. */
+    /**
+     * Attributes shared by every control. There is no `name`, so the browser
+     * can never put what was typed in a URL by submitting the form itself.
+     */
     control: {
       id: name,
-      name,
       "aria-invalid": error ? true : undefined,
       "aria-describedby": error ? `${name}-error` : undefined,
     },
@@ -46,6 +48,9 @@ interface TextFieldProps extends FieldProps {
   /** Show a multi-line box with this many rows. */
   rows?: number;
   placeholder?: string;
+  /** Earliest and latest dates offered by a date input. */
+  min?: string;
+  max?: string;
   optional?: boolean;
   /** Extra control shown beside the input. */
   action?: ReactNode;
@@ -57,6 +62,8 @@ export function TextField({
   type = "text",
   rows,
   placeholder,
+  min,
+  max,
   optional,
   action,
 }: TextFieldProps) {
@@ -80,6 +87,8 @@ export function TextField({
           <input
             {...control}
             type={type}
+            min={min}
+            max={max}
             placeholder={placeholder}
             autoComplete="off"
             value={value}
@@ -151,7 +160,6 @@ export function TermField({
           className="years"
           type="text"
           inputMode="numeric"
-          maxLength={2}
           aria-label={`${label}: number of years`}
           disabled={term.value !== yearsOption.value}
           value={years.value}

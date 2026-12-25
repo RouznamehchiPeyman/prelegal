@@ -1,11 +1,13 @@
 "use client";
 
-import { type FormEvent, useMemo, useState } from "react";
+import { type FormEvent, useMemo, useState, useSyncExternalStore } from "react";
 import { buildDocument, documentFilename, type NdaTemplates } from "@/lib/document";
 import {
   EMPTY_FORM,
   type FieldKey,
   GOVERNING_LAWS,
+  MAX_EFFECTIVE_DATE,
+  MIN_EFFECTIVE_DATE,
   type NdaForm,
   PARTY_NUMBERS,
   validateForm,
@@ -14,6 +16,13 @@ import { FormProvider, SelectField, TermField, TextField } from "./fields";
 import { NdaPreview } from "./NdaPreview";
 
 type DownloadState = "idle" | "working" | "failed";
+
+const subscribeToNothing = () => () => {};
+
+/** False in the server-rendered page, true once React has taken over in the browser. */
+function useHydrated(): boolean {
+  return useSyncExternalStore(subscribeToNothing, () => true, () => false);
+}
 
 function todayIso(): string {
   const now = new Date();
@@ -32,6 +41,7 @@ function saveFile(blob: Blob, filename: string) {
 }
 
 export function NdaCreator({ templates }: { templates: NdaTemplates }) {
+  const hydrated = useHydrated();
   const [form, setForm] = useState<NdaForm>(EMPTY_FORM);
   const [showErrors, setShowErrors] = useState(false);
   const [download, setDownload] = useState<DownloadState>("idle");
@@ -90,6 +100,8 @@ export function NdaCreator({ templates }: { templates: NdaTemplates }) {
               name="effectiveDate"
               label="Effective date"
               type="date"
+              min={MIN_EFFECTIVE_DATE}
+              max={MAX_EFFECTIVE_DATE}
               action={
                 <button type="button" onClick={() => setField("effectiveDate", todayIso())}>
                   Use today
@@ -152,7 +164,12 @@ export function NdaCreator({ templates }: { templates: NdaTemplates }) {
           <p role="status" className={download === "failed" ? "error" : undefined}>
             {status}
           </p>
-          <button type="submit" className="primary" disabled={download === "working"}>
+          {/* Until React handles the submit event, the browser would submit the form itself. */}
+          <button
+            type="submit"
+            className="primary"
+            disabled={!hydrated || download === "working"}
+          >
             {download === "working" ? "Creating PDF…" : "Download PDF"}
           </button>
         </div>

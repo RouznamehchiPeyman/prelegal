@@ -31,3 +31,30 @@ test("fill in, preview and download a Mutual NDA", async ({ page }) => {
   const pdf = readFileSync(await download.path());
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
 });
+
+test("a number of years that is too large is reported, not shortened", async ({ page }) => {
+  await page.goto("/");
+  const years = page.getByLabel("How long information stays protected: number of years");
+  await years.fill("");
+  await years.pressSequentially("100");
+  await expect(years).toHaveValue("100");
+  await page.getByRole("button", { name: "Download PDF" }).click();
+  await expect(page.getByText("Enter a whole number of years from 1 to 99.")).toBeVisible();
+});
+
+test("details never reach the URL if the page's JavaScript doesn't load", async ({ page }) => {
+  await page.route(/\.js(\?|$)/, (route) => route.abort());
+  await page.goto("/");
+  const company = page.getByRole("region", { name: "Party 1" }).getByLabel("Company");
+  await company.fill("Northwind");
+  await expect(page.getByRole("button", { name: "Download PDF" })).toBeDisabled();
+  await company.press("Enter");
+
+  // Even a submit that gets past the disabled button must not carry any details.
+  await Promise.all([
+    page.waitForEvent("framenavigated"),
+    page.locator("form").evaluate((form: HTMLFormElement) => form.submit()),
+  ]);
+  expect(page.url()).not.toContain("Northwind");
+  expect(page.url()).not.toContain("party1");
+});

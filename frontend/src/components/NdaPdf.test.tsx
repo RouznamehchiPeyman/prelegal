@@ -8,15 +8,29 @@ import { loadNdaTemplates } from "@/lib/templates";
 import { COMPLETE_FORM } from "@/lib/test-form";
 import { NdaPdf, registerFonts } from "./NdaPdf";
 
-/** Render the NDA and return the text of each page. */
+interface PdfPage {
+  text: string;
+  /** Height above the page's bottom edge of its lowest text, ignoring the page number. */
+  lowest: number;
+}
+
 async function renderPages(form: NdaForm): Promise<string[]> {
+  return (await renderPdf(form)).map((page) => page.text);
+}
+
+async function renderPdf(form: NdaForm): Promise<PdfPage[]> {
   const nda = buildDocument(loadNdaTemplates(), form);
   const data = new Uint8Array(await renderToBuffer(<NdaPdf nda={nda} />));
   const pdf = await getDocument({ data, verbosity: 0 }).promise;
-  const pages: string[] = [];
+  const pages: PdfPage[] = [];
   for (let n = 1; n <= pdf.numPages; n++) {
     const { items } = await (await pdf.getPage(n)).getTextContent();
-    pages.push(items.map((item) => ("str" in item ? item.str : "")).join(""));
+    const texts = items.flatMap((item) => ("str" in item && item.str.trim() ? [item] : []));
+    const body = texts.slice(0, texts.findLastIndex((item) => item.str.startsWith("Page")));
+    pages.push({
+      text: items.map((item) => ("str" in item ? item.str : "")).join(""),
+      lowest: Math.min(...body.map((item) => item.transform[5])),
+    });
   }
   return pages;
 }
@@ -47,5 +61,37 @@ describe("NdaPdf", () => {
     const tablePage = pages.find((text) => text.includes("PARTY 1"))!;
     expect(tablePage).toContain("Notice Address");
     expect(tablePage.match(/W/g)).toHaveLength(2 * (3 * 120 + 300));
+  });
+
+  it("splits a signature table taller than a page without losing any of it", async () => {
+    const wide = (length: number) => "WWWWWWWWW ".repeat(length / 10).trim();
+    const form: NdaForm = {
+      ...COMPLETE_FORM,
+      party1Name: wide(120),
+      party1Title: wide(120),
+      party1Company: wide(120),
+      party1Address: wide(300),
+    };
+    expect(validateForm(form)).toEqual({});
+
+    const pages = await renderPdf(form);
+    const text = pages.map((page) => page.text).join("");
+    expect(text.match(/W{9}/g)).toHaveLength(3 * 12 + 30);
+    pages.forEach((page, i) => {
+      expect(page.text).toContain(`Page ${i + 1} of ${pages.length}`);
+      expect(page.lowest).toBeGreaterThan(50);
+    });
+  });
+
+  it("moves a signature table that fits on a page to the next one whole", async () => {
+    const pages = await renderPages({
+      ...COMPLETE_FORM,
+      modifications: "No assignment.\n".repeat(12),
+    });
+    const tablePage = pages.find((text) => text.includes("PARTY 1"))!;
+    expect(pages.indexOf(tablePage)).toBe(1);
+    for (const label of ["Signature", "Print Name", "Company", "Notice Address", "Date"]) {
+      expect(tablePage).toContain(label);
+    }
   });
 });

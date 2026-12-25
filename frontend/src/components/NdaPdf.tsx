@@ -11,6 +11,8 @@ import {
 import type { Block, NdaDocument, Run } from "@/lib/document";
 
 const LONG_WORD = 24;
+/** Height of a US Letter page in points. */
+const PAGE_HEIGHT = 792;
 
 /** Split a long word after punctuation, or anywhere if it has none. */
 function splitLongWord(word: string): string[] {
@@ -56,8 +58,16 @@ const styles = StyleSheet.create({
   clauseNumber: { width: 20 },
   box: { width: 9, height: 9, borderWidth: 0.8, marginTop: 2, marginRight: 7, padding: 1.5 },
   boxFill: { flex: 1, backgroundColor: "#000000" },
-  table: { borderTopWidth: 0.6, borderLeftWidth: 0.6, marginTop: 6, marginBottom: 10 },
-  tableRow: { flexDirection: "row", minHeight: 19 },
+  table: { marginTop: 6, marginBottom: 10 },
+  // Rows draw their own top border, overlapping the one above, so that a table
+  // split across pages is closed on both.
+  tableRow: {
+    flexDirection: "row",
+    minHeight: 19,
+    borderTopWidth: 0.6,
+    borderLeftWidth: 0.6,
+    marginTop: -0.6,
+  },
   signatureRow: { minHeight: 32 },
   cell: { flex: 1, paddingVertical: 2.5, paddingHorizontal: 4, borderRightWidth: 0.6, borderBottomWidth: 0.6 },
   labelCell: { flex: 0.72 },
@@ -131,10 +141,17 @@ function PdfBlock({ block }: { block: Block }) {
       );
     case "table":
       return (
-        <View style={styles.table} wrap={false}>
+        // Keep the table whole if it fits on a page, and otherwise split it between
+        // rows. `wrap={false}` on the table would cut off one taller than a page.
+        // Instead the first row asks for the rest to follow it. react-pdf only
+        // honours that if something comes before the row, hence the empty View.
+        <View style={styles.table}>
+          <View />
           {block.rows.map((row, r) => (
             <View
               key={r}
+              wrap={false}
+              minPresenceAhead={r === 0 ? PAGE_HEIGHT : undefined}
               style={[styles.tableRow, row[0][0]?.text === "Signature" ? styles.signatureRow : {}]}
             >
               {row.map((cell, c) => (

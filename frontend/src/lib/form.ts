@@ -77,7 +77,11 @@ const REQUIRED: Partial<Record<FieldKey, string>> = {
 const UNSUPPORTED =
   /[^\s\u0020-\u007E\u00A0-\u024F\u0386-\u03CE\u0400-\u045F\u0490\u0491\u1E80-\u1E85\u1EF2\u1EF3\u2013\u2014\u2018-\u201E\u2020-\u2022\u2026\u20AC\u2116\u2122]/u;
 
-/** Limits that keep the signature table on one page. */
+/** Effective dates outside this range are almost certainly typing mistakes. */
+export const MIN_EFFECTIVE_DATE = "2000-01-01";
+export const MAX_EFFECTIVE_DATE = "2099-12-31";
+
+/** Limits that keep each row of the signature table within a page. */
 const MAX_PARTY_LENGTH = 120;
 const MAX_ADDRESS_LENGTH = 300;
 const MAX_ADDRESS_LINES = 8;
@@ -87,6 +91,13 @@ export function cleanText(value: string): string {
   return value.normalize("NFC").replace(/\r\n?/g, "\n").replace(/\t/g, " ").trim();
 }
 
+/** Whether the value is a real calendar date, written YYYY-MM-DD. */
+function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
 function isValidYears(value: string): boolean {
   return /^[1-9]\d?$/.test(value);
 }
@@ -94,8 +105,13 @@ function isValidYears(value: string): boolean {
 /** Return a message for every field that stops the NDA from being complete. */
 export function validateForm(form: NdaForm): FormErrors {
   const errors: FormErrors = {};
+  // The number of years is unused, and can't be edited, when a term is open-ended.
+  const unused = new Set<FieldKey>();
+  if (form.mndaTerm !== "expires") unused.add("mndaTermYears");
+  if (form.confidentialityTerm !== "years") unused.add("confidentialityYears");
 
   for (const key of Object.keys(form) as FieldKey[]) {
+    if (unused.has(key)) continue;
     const value = cleanText(form[key]);
     const unsupported = value.match(UNSUPPORTED);
     if (!value && REQUIRED[key]) {
@@ -104,6 +120,14 @@ export function validateForm(form: NdaForm): FormErrors {
       errors[key] =
         `The PDF can't show “${unsupported[0]}”. Use Latin, Greek or Cyrillic characters.`;
     }
+  }
+
+  const date = form.effectiveDate;
+  if (
+    date &&
+    (!isCalendarDate(date) || date < MIN_EFFECTIVE_DATE || date > MAX_EFFECTIVE_DATE)
+  ) {
+    errors.effectiveDate = "Enter a date with a year from 2000 to 2099.";
   }
 
   for (const n of PARTY_NUMBERS) {
@@ -123,10 +147,10 @@ export function validateForm(form: NdaForm): FormErrors {
   }
 
   const yearsMessage = "Enter a whole number of years from 1 to 99.";
-  if (form.mndaTerm === "expires" && !isValidYears(form.mndaTermYears)) {
+  if (!unused.has("mndaTermYears") && !isValidYears(form.mndaTermYears)) {
     errors.mndaTermYears = yearsMessage;
   }
-  if (form.confidentialityTerm === "years" && !isValidYears(form.confidentialityYears)) {
+  if (!unused.has("confidentialityYears") && !isValidYears(form.confidentialityYears)) {
     errors.confidentialityYears = yearsMessage;
   }
   return errors;

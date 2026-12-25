@@ -28,6 +28,35 @@ describe("validateForm", () => {
     );
   });
 
+  it.each(["202026-01-01", "0026-01-01", "1999-12-31", "2100-01-01", "2026-02-30", "2026-13-01"])(
+    "rejects %j as the effective date",
+    (effectiveDate) => {
+      expect(validateForm({ ...COMPLETE_FORM, effectiveDate })).toHaveProperty("effectiveDate");
+    },
+  );
+
+  it.each(["2000-01-01", "2028-02-29", "2099-12-31"])(
+    "accepts %j as the effective date",
+    (effectiveDate) => {
+      expect(validateForm({ ...COMPLETE_FORM, effectiveDate })).toEqual({});
+    },
+  );
+
+  it("ignores unsupported characters in a number of years that isn't used", () => {
+    const years = { mndaTermYears: "３", confidentialityYears: "３" };
+    expect(Object.keys(validateForm({ ...COMPLETE_FORM, ...years })).sort()).toEqual([
+      "confidentialityYears", "mndaTermYears",
+    ]);
+    expect(
+      validateForm({
+        ...COMPLETE_FORM,
+        ...years,
+        mndaTerm: "continues",
+        confidentialityTerm: "perpetual",
+      }),
+    ).toEqual({});
+  });
+
   it("ignores the number of years when the term is open-ended", () => {
     const form = {
       ...COMPLETE_FORM,
@@ -39,7 +68,7 @@ describe("validateForm", () => {
     expect(validateForm(form)).toEqual({});
   });
 
-  it("limits party details so the signature table fits on a page", () => {
+  it("limits party details so each signature table row fits on a page", () => {
     const form = {
       ...COMPLETE_FORM,
       party1Title: "x".repeat(121),
