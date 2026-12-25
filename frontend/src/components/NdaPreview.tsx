@@ -1,0 +1,122 @@
+import { Fragment } from "react";
+import type { Block, NdaDocument, Run } from "@/lib/document";
+
+function Runs({ runs }: { runs: Run[] }) {
+  return runs.map((run, i) => {
+    if (run.href) {
+      return (
+        <a key={i} href={run.href} target="_blank" rel="noreferrer">
+          {run.text}
+        </a>
+      );
+    }
+    if (run.kind === "bold") return <strong key={i}>{run.text}</strong>;
+    if (run.kind) {
+      return (
+        <span key={i} className={`run-${run.kind}`}>
+          {run.text}
+        </span>
+      );
+    }
+    return <Fragment key={i}>{run.text}</Fragment>;
+  });
+}
+
+function PreviewBlock({ block }: { block: Block }) {
+  switch (block.type) {
+    case "heading": {
+      // The page's own h1 is outside the document, so start one level down.
+      const Heading = `h${Math.min(block.level + 1, 6)}` as "h2" | "h3" | "h4";
+      return (
+        <Heading>
+          <Runs runs={block.runs} />
+        </Heading>
+      );
+    }
+    case "paragraph":
+      return (
+        <p>
+          <Runs runs={block.runs} />
+        </p>
+      );
+    case "hint":
+      return (
+        <p className="hint">
+          <Runs runs={block.runs} />
+        </p>
+      );
+    case "checkbox":
+      return (
+        <p className="option">
+          <span
+            className="box"
+            role="img"
+            aria-label={block.checked ? "Selected" : "Not selected"}
+            data-checked={block.checked}
+          />
+          <span>
+            <Runs runs={block.runs} />
+          </span>
+        </p>
+      );
+    case "clause":
+      return (
+        <p className="clause">
+          <span>{block.number}.</span>
+          <span>
+            <Runs runs={block.runs} />
+          </span>
+        </p>
+      );
+    case "table": {
+      const [header, ...rows] = block.rows;
+      return (
+        <div className="table-block">
+          <table>
+            <thead>
+              <tr>
+                {header.map((cell, i) =>
+                  cell.length ? (
+                    <th key={i} scope="col">
+                      <Runs runs={cell} />
+                    </th>
+                  ) : (
+                    <td key={i} />
+                  ),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(([label, ...cells], r) => (
+                <tr key={r}>
+                  <th scope="row">
+                    <Runs runs={label} />
+                  </th>
+                  {cells.map((cell, c) => (
+                    <td key={c}>
+                      <Runs runs={cell} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+  }
+}
+
+export function NdaPreview({ nda }: { nda: NdaDocument }) {
+  return (
+    <section className="preview" aria-label="NDA preview">
+      {[nda.coverPage, nda.standardTerms].map((blocks, section) => (
+        <article key={section} className="sheet">
+          {blocks.map((block, i) => (
+            <PreviewBlock key={i} block={block} />
+          ))}
+        </article>
+      ))}
+    </section>
+  );
+}
