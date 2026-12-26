@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request, Response
 
 from app.config import Settings
 from app.database import reset_database
-from app.routers import health
+from app.routers import chat, health
 
 
 async def set_cache_control(
@@ -41,5 +41,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.middleware("http")(set_cache_control)
     app.include_router(health.router, prefix="/api")
+    app.include_router(chat.router, prefix="/api")
     app.frontend("/", directory=settings.static_dir)
     return app

@@ -48,7 +48,7 @@ describe("buildDocument", () => {
   });
 
   it("ticks the chosen terms", () => {
-    expect(checkedOptions(build({ mndaTermYears: "3" }).coverPage)).toEqual([
+    expect(checkedOptions(build({ mndaTerm: "3" }).coverPage)).toEqual([
       "Expires 3 years from Effective Date.",
       expect.stringMatching(/^1 year from Effective Date, but/),
     ]);

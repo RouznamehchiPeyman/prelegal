@@ -61,14 +61,16 @@ Backend available at http://localhost:8000 (set `PRELEGAL_PORT` to use another p
 
 Built:
 - Template dataset (PL-2): 12 Common Paper templates in `templates/`, indexed by `catalog.json`.
-- Mutual NDA creator (PL-3): a Next.js form with validation, live preview and PDF download. It runs entirely in the browser: nothing entered is sent to the backend or saved. The templates are read at build time.
+- Mutual NDA creator (PL-3): live preview, validation and PDF download, all in the browser. The templates are read at build time.
 - V1 foundation (PL-4): one Docker container, started and stopped by the scripts in `scripts/`. FastAPI serves the static frontend and `/api/health`, with API docs at `/api/docs`. SQLite is recreated at every start with an empty `users` table (`email`, `password_hash`), which only the health check uses.
+- AI chat for the Mutual NDA (PL-5), which replaced the form. `POST /api/chat` gets the conversation and current fields, and returns a reply, field `updates` (null means no change) and a `clear` list. The browser validates each value with `validateForm` before using it. Nothing is saved on the server.
+  - Backend: `llm.py` (LiteLLM call), `documents/nda.py` (fields and prompt), `routers/chat.py`. Field names must match `NdaForm` in `frontend/src/lib/form.ts`.
+  - Frontend: `hooks/useChat.ts` and `components/ChatPanel.tsx` (any document), `lib/nda-chat.ts` (NDA only).
+- The color scheme above, on the whole page.
 
 Not built yet:
 - Sign up and sign in.
-- AI chat. LiteLLM isn't installed, and `compose.yaml` doesn't pass `OPENAI_API_KEY` to the container.
-- Creating any document other than the Mutual NDA.
-- The color scheme above. The frontend uses its own colors, in `frontend/src/app/globals.css`.
+- Choosing or creating any document other than the Mutual NDA.
 
 Tests, from the project root:
 

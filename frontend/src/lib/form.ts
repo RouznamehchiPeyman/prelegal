@@ -10,10 +10,10 @@ export interface NdaForm extends Record<PartyKey, string> {
   purpose: string;
   /** ISO date, e.g. 2026-12-24 */
   effectiveDate: string;
-  mndaTerm: "expires" | "continues";
-  mndaTermYears: string;
-  confidentialityTerm: "years" | "perpetual";
-  confidentialityYears: string;
+  /** A number of years, or "continues" */
+  mndaTerm: string;
+  /** A number of years, or "perpetual" */
+  confidentialityTerm: string;
   governingLaw: string;
   jurisdiction: string;
   modifications: string;
@@ -26,10 +26,8 @@ export const EMPTY_FORM: NdaForm = {
   purpose:
     "Evaluating whether to enter into a business relationship with the other party.",
   effectiveDate: "",
-  mndaTerm: "expires",
-  mndaTermYears: "1",
-  confidentialityTerm: "years",
-  confidentialityYears: "1",
+  mndaTerm: "1",
+  confidentialityTerm: "1",
   governingLaw: "",
   jurisdiction: "",
   modifications: "",
@@ -86,6 +84,13 @@ const MAX_PARTY_LENGTH = 120;
 const MAX_ADDRESS_LENGTH = 300;
 const MAX_ADDRESS_LINES = 8;
 
+/** Limits on the other free text, far above what an NDA normally needs. */
+const MAX_LENGTHS: Partial<Record<FieldKey, number>> = {
+  purpose: 1000,
+  jurisdiction: 200,
+  modifications: 2000,
+};
+
 /** Trim and normalise typed text so the preview and PDF show the same thing. */
 export function cleanText(value: string): string {
   return value.normalize("NFC").replace(/\r\n?/g, "\n").replace(/\t/g, " ").trim();
@@ -105,13 +110,7 @@ function isValidYears(value: string): boolean {
 /** Return a message for every field that stops the NDA from being complete. */
 export function validateForm(form: NdaForm): FormErrors {
   const errors: FormErrors = {};
-  // The number of years is unused, and can't be edited, when a term is open-ended.
-  const unused = new Set<FieldKey>();
-  if (form.mndaTerm !== "expires") unused.add("mndaTermYears");
-  if (form.confidentialityTerm !== "years") unused.add("confidentialityYears");
-
   for (const key of Object.keys(form) as FieldKey[]) {
-    if (unused.has(key)) continue;
     const value = cleanText(form[key]);
     const unsupported = value.match(UNSUPPORTED);
     if (!value && REQUIRED[key]) {
@@ -119,7 +118,13 @@ export function validateForm(form: NdaForm): FormErrors {
     } else if (unsupported) {
       errors[key] =
         `The PDF can't show “${unsupported[0]}”. Use Latin, Greek or Cyrillic characters.`;
+    } else if (value.length > (MAX_LENGTHS[key] ?? Infinity)) {
+      errors[key] = `Use ${MAX_LENGTHS[key]} characters or fewer.`;
     }
+  }
+
+  if (form.governingLaw && !GOVERNING_LAWS.includes(form.governingLaw)) {
+    errors.governingLaw = "Choose a US state or the District of Columbia.";
   }
 
   const date = form.effectiveDate;
@@ -147,11 +152,11 @@ export function validateForm(form: NdaForm): FormErrors {
   }
 
   const yearsMessage = "Enter a whole number of years from 1 to 99.";
-  if (!unused.has("mndaTermYears") && !isValidYears(form.mndaTermYears)) {
-    errors.mndaTermYears = yearsMessage;
+  if (form.mndaTerm !== "continues" && !isValidYears(form.mndaTerm)) {
+    errors.mndaTerm = yearsMessage;
   }
-  if (!unused.has("confidentialityYears") && !isValidYears(form.confidentialityYears)) {
-    errors.confidentialityYears = yearsMessage;
+  if (form.confidentialityTerm !== "perpetual" && !isValidYears(form.confidentialityTerm)) {
+    errors.confidentialityTerm = yearsMessage;
   }
   return errors;
 }

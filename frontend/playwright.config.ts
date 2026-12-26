@@ -12,7 +12,8 @@ export default defineConfig({
     : {
         command: `npm run build && uv run --directory ../backend uvicorn app.main:create_app --factory --port ${PORT}`,
         url: `http://127.0.0.1:${PORT}/api/health`,
-        env: { PRELEGAL_DB_PATH: "data/e2e.db" },
+        // The blank key overrides .env, so tests can never call the real AI.
+        env: { PRELEGAL_DB_PATH: "data/e2e.db", OPENAI_API_KEY: "" },
         timeout: 180_000,
       },
 });
