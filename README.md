@@ -5,15 +5,29 @@ A platform for drafting common legal agreement
 
 🚧 This project is in progress. Expected completion: December 30, 2026.
 
-## Mutual NDA creator
+## Run it
 
-A prototype web app that fills in a Mutual NDA and downloads it as a PDF is in [`frontend/`](frontend/README.md):
+Prelegal fills in a Mutual NDA and downloads it as a PDF. It needs [Docker](https://docs.docker.com/get-started/get-docker/).
+
+| | Start | Stop |
+|---|---|---|
+| Mac | `scripts/start-mac.sh` | `scripts/stop-mac.sh` |
+| Linux | `scripts/start-linux.sh` | `scripts/stop-linux.sh` |
+| Windows | `scripts/start-windows.ps1` | `scripts/stop-windows.ps1` |
+
+Then open http://localhost:8000. If that port is taken, set `PRELEGAL_PORT`, for example `PRELEGAL_PORT=8010 scripts/start-mac.sh`.
+
+One container runs the FastAPI app in `backend/`, which serves the API under `/api` and the static build of [`frontend/`](frontend/README.md). The SQLite database is temporary: it is recreated empty at every start.
+
+## Check it
 
 ```console
-cd frontend
-npm install
-npm run dev
+(cd backend && uv run pytest)
+(cd frontend && npm install && npm test)
+uv run --no-project python -m unittest discover tests
 ```
+
+The [frontend README](frontend/README.md#check-it) covers the browser tests.
 
 ## Templates
 

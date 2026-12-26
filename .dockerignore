@@ -1,0 +1,17 @@
+# Allow only what the build needs, so secrets such as .env can't get in.
+*
+!catalog.json
+!templates
+!frontend
+!backend
+**/.env*
+**/node_modules
+**/.next
+**/out
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/*.db
+**/*.tsbuildinfo
+**/test-results
+**/playwright-report
