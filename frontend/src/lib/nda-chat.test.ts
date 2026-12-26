@@ -64,6 +64,36 @@ describe("applyTurn", () => {
     expect(form).toEqual({ ...open, mndaTerm: "expires", mndaTermYears: "3" });
   });
 
+  it.each([0, 100])("keeps open-ended terms when a limit of %j years is rejected", (years) => {
+    const open = {
+      ...COMPLETE_FORM,
+      mndaTerm: "continues" as const,
+      confidentialityTerm: "perpetual" as const,
+    };
+    const limits = { mndaTerm: "expires", confidentialityTerm: "years" };
+    const bad = { mndaTermYears: years, confidentialityYears: years };
+    const { form, rejected } = applyTurn(open, turn({ ...limits, ...bad }));
+    expect(form).toEqual(open);
+    expect(rejected).toHaveLength(2);
+  });
+
+  it("sets a limit and its years together, and still allows an open-ended term", () => {
+    const { form } = applyTurn(
+      { ...COMPLETE_FORM, confidentialityTerm: "perpetual" },
+      turn({
+        mndaTerm: "continues",
+        mndaTermYears: 100,
+        confidentialityTerm: "years",
+        confidentialityYears: 5,
+      }),
+    );
+    expect(form).toEqual({
+      ...COMPLETE_FORM,
+      mndaTerm: "continues",
+      confidentialityYears: "5",
+    });
+  });
+
   it("keeps the old value when its replacement is rejected", () => {
     const { form } = applyTurn(
       COMPLETE_FORM,
