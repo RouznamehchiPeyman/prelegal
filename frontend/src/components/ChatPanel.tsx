@@ -19,7 +19,9 @@ function useHydrated(): boolean {
 
 /** Enter sends the message, unless it's finishing a character in an input method. */
 function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
-  if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+  // Safari ends the composition before this event, and marks it only with key code 229.
+  const composing = event.nativeEvent.isComposing || event.keyCode === 229;
+  if (event.key !== "Enter" || event.shiftKey || composing) return;
   event.preventDefault();
   event.currentTarget.form?.requestSubmit();
 }

@@ -103,6 +103,20 @@ test("a message that is too long is reported, not shortened", async ({ page }) =
   await expect(page.getByText("4 characters too long")).toBeVisible();
 });
 
+test("Enter that accepts a word in Safari's input method doesn't send", async ({ page }) => {
+  const requests = await fakeAi(page);
+  await page.goto("/");
+  const box = page.getByLabel("Your message");
+  await box.fill("にほん");
+  // Safari reports this Enter after composition has ended, with key code 229.
+  await box.dispatchEvent("keydown", { key: "Enter", keyCode: 229 });
+  await expect(box).toHaveValue("にほん");
+
+  await box.press("Enter");
+  await expect(conversation(page).getByText("OK")).toBeVisible();
+  expect(requests).toHaveLength(1);
+});
+
 test("a long conversation scrolls inside the chat, not the page", async ({ page }) => {
   await fakeAi(page, ...Array(5).fill({ reply: "word ".repeat(150) }));
   await page.goto("/");
