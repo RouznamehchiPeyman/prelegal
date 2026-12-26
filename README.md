@@ -13,9 +13,9 @@ Prelegal fills in a Mutual NDA and downloads it as a PDF. It needs [Docker](http
 |---|---|---|
 | Mac | `scripts/start-mac.sh` | `scripts/stop-mac.sh` |
 | Linux | `scripts/start-linux.sh` | `scripts/stop-linux.sh` |
-| Windows | `scripts/start-windows.ps1` | `scripts/stop-windows.ps1` |
+| Windows | `powershell -ExecutionPolicy Bypass -File scripts/start-windows.ps1` | `powershell -ExecutionPolicy Bypass -File scripts/stop-windows.ps1` |
 
-Then open http://localhost:8000. If that port is taken, set `PRELEGAL_PORT`, for example `PRELEGAL_PORT=8010 scripts/start-mac.sh`.
+Then open http://localhost:8000. If that port is taken, set `PRELEGAL_PORT`, for example `PRELEGAL_PORT=8010 scripts/start-mac.sh`. On Windows, run `$env:PRELEGAL_PORT = 8010` in PowerShell first, then the start command.
 
 One container runs the FastAPI app in `backend/`, which serves the API under `/api` and the static build of [`frontend/`](frontend/README.md). The SQLite database is temporary: it is recreated empty at every start.
 

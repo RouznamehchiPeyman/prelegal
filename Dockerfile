@@ -20,5 +20,5 @@ COPY backend/app ./app
 COPY --from=frontend /app/frontend/out /app/frontend/out
 EXPOSE 8000
 HEALTHCHECK --interval=10s --start-period=10s --start-interval=1s \
-    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+    CMD ["python", "-c", "from urllib.request import ProxyHandler, build_opener; build_opener(ProxyHandler({})).open('http://127.0.0.1:8000/api/health')"]
 CMD [".venv/bin/uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
