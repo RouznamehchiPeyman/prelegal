@@ -105,6 +105,8 @@ h1 {
   max-width: 90%;
   overflow-wrap: anywhere;
   padding: 0.6rem 0.85rem;
+  /* Keeps the hidden speaker label inside the scrolling area. */
+  position: relative;
   white-space: pre-wrap;
 }
 

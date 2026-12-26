@@ -54,6 +54,33 @@ describe("applyTurn", () => {
     expect(rejected).toHaveLength(1);
   });
 
+  it("switches to a time limit when only the years are given", () => {
+    const open = {
+      ...COMPLETE_FORM,
+      mndaTerm: "continues" as const,
+      confidentialityTerm: "perpetual" as const,
+    };
+    const { form } = applyTurn(open, turn({ mndaTermYears: 3, confidentialityYears: 100 }));
+    expect(form).toEqual({ ...open, mndaTerm: "expires", mndaTermYears: "3" });
+  });
+
+  it("keeps the old value when its replacement is rejected", () => {
+    const { form } = applyTurn(
+      COMPLETE_FORM,
+      turn({ governingLaw: "England" }, ["governingLaw"]),
+    );
+    expect(form.governingLaw).toBe("Delaware");
+  });
+
+  it("replaces special hyphens and spaces the AI may write", () => {
+    const { form, rejected } = applyTurn(
+      COMPLETE_FORM,
+      turn({ purpose: "A long\u2011term, co\u2010owned\u202Fproject" }),
+    );
+    expect(rejected).toEqual([]);
+    expect(form.purpose).toBe("A long-term, co-owned project");
+  });
+
   it("keeps line breaks only in fields that can have them", () => {
     const { form } = applyTurn(
       COMPLETE_FORM,

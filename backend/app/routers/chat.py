@@ -16,11 +16,18 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-class Message(BaseModel):
-    """One message in the conversation."""
+class UserMessage(BaseModel):
+    """What the user wrote."""
 
-    role: Literal["user", "assistant"]
+    role: Literal["user"]
     content: str = Field(max_length=10_000)
+
+
+class AssistantMessage(BaseModel):
+    """An earlier AI reply. It has no limit, because the user can't shorten it."""
+
+    role: Literal["assistant"]
+    content: str
 
 
 class ChatRequest(BaseModel):
@@ -28,7 +35,7 @@ class ChatRequest(BaseModel):
 
     today: date
     fields: dict[FieldName, str]
-    messages: list[Message] = Field(min_length=1)
+    messages: list[UserMessage | AssistantMessage] = Field(min_length=1)
 
 
 @router.post("/chat")

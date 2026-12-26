@@ -1,11 +1,12 @@
 /** Applies the AI's answers to the Mutual NDA. */
-import { cleanText, EMPTY_FORM, type FieldKey, type NdaForm, validateForm } from "./form";
+import { cleanText, type FieldKey, type NdaForm, validateForm } from "./form";
 
 /** What the AI answers; matches NdaTurn in the backend. */
 export interface NdaTurn {
   reply: string;
   /** null leaves a field as it is. */
   updates: Partial<Record<FieldKey, string | number | null>>;
+  /** Never includes the terms, which always have a value. */
   clear: FieldKey[];
 }
 
@@ -34,8 +35,13 @@ const LABELS: Record<FieldKey, string> = {
 
 const MULTILINE: FieldKey[] = ["purpose", "modifications", "party1Address", "party2Address"];
 
-/** Cleared fields are blank, except the terms, which go back to their standard values. */
-const CLEARED: NdaForm = { ...EMPTY_FORM, purpose: "" };
+/** Tidy a value, and replace special hyphens and spaces that the PDF font can't draw. */
+function cleanValue(key: FieldKey, value: string | number | null | undefined): string {
+  const text = cleanText(String(value ?? ""))
+    .replace(/[\u2010\u2011\u2212]/g, "-")
+    .replace(/[^\S\n]/g, " ");
+  return MULTILINE.includes(key) ? text : text.replace(/\s+/g, " ");
+}
 
 /** Years are checked even while a term is open-ended, so a bad number is never kept. */
 function findError(form: NdaForm, key: FieldKey): string | undefined {
@@ -46,13 +52,20 @@ function findError(form: NdaForm, key: FieldKey): string | undefined {
 export function applyTurn(form: NdaForm, turn: NdaTurn): { form: NdaForm; rejected: string[] } {
   let next = form;
   const rejected: string[] = [];
-  for (const key of turn.clear) next = { ...next, [key]: CLEARED[key] };
+  for (const key of turn.clear) {
+    // If there's a new value too, keep the old one in case the new one is rejected.
+    if (!cleanValue(key, turn.updates[key])) next = { ...next, [key]: "" };
+  }
 
   for (const key of Object.keys(turn.updates) as FieldKey[]) {
-    const text = cleanText(String(turn.updates[key] ?? ""));
-    if (!text) continue;
-    const value = MULTILINE.includes(key) ? text : text.replace(/\s+/g, " ");
-    const changed = { ...next, [key]: value };
+    const value = cleanValue(key, turn.updates[key]);
+    if (!value) continue;
+    const changed: NdaForm = { ...next, [key]: value };
+    // A number of years only counts if its term has a limit.
+    if (key === "mndaTermYears" && !turn.updates.mndaTerm) changed.mndaTerm = "expires";
+    if (key === "confidentialityYears" && !turn.updates.confidentialityTerm) {
+      changed.confidentialityTerm = "years";
+    }
     const error = findError(changed, key);
     if (error) rejected.push(`${LABELS[key]}: ${error}`);
     else next = changed;

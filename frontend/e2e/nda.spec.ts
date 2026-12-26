@@ -88,6 +88,35 @@ test("if the AI fails, the message is kept so it can be sent again", async ({ pa
   await expect(conversation(page).getByText("Northwind and Harbor")).toBeHidden();
 });
 
+test("a message that is too long is reported, not shortened", async ({ page }) => {
+  const requests = await fakeAi(page);
+  await page.goto("/");
+  const box = page.getByLabel("Your message");
+  await box.focus();
+  await page.keyboard.insertText("x".repeat(4005));
+  expect(await box.inputValue()).toHaveLength(4005);
+  await expect(page.getByText("5 characters too long")).toBeVisible();
+  await box.press("Enter");
+  expect(requests).toHaveLength(0);
+
+  await box.press("Backspace");
+  await expect(page.getByText("4 characters too long")).toBeVisible();
+});
+
+test("a long conversation scrolls inside the chat, not the page", async ({ page }) => {
+  await fakeAi(page, ...Array(5).fill({ reply: "word ".repeat(150) }));
+  await page.goto("/");
+  for (let i = 1; i <= 5; i++) {
+    await say(page, `Message ${i}`);
+    await expect(conversation(page).getByText("word word")).toHaveCount(i);
+  }
+  const { page: pageHeight, window: windowHeight } = await page.evaluate(() => ({
+    page: document.documentElement.scrollHeight,
+    window: window.innerHeight,
+  }));
+  expect(pageHeight).toBe(windowHeight);
+});
+
 test("a missing key is explained", async ({ page }) => {
   test.skip(!!process.env.E2E_BASE_URL, "A running app may have a real key.");
   await page.goto("/");

@@ -30,6 +30,9 @@ class NdaUpdates(BaseModel):
 
 
 FieldName = Literal[tuple(NdaUpdates.model_fields)]
+TERMS = ("mndaTerm", "mndaTermYears", "confidentialityTerm", "confidentialityYears")
+# The terms always have a value: no time limit is "continues" or "perpetual", not a blank.
+ClearableField = Literal[tuple(name for name in NdaUpdates.model_fields if name not in TERMS)]
 
 
 class NdaTurn(BaseModel):
@@ -37,7 +40,7 @@ class NdaTurn(BaseModel):
 
     reply: str
     updates: NdaUpdates
-    clear: list[FieldName]
+    clear: list[ClearableField]
 
 
 INSTRUCTIONS = """\
@@ -59,6 +62,8 @@ How to fill in fields:
 - In "updates", set every field the user has given a value for, and use null for the rest.
 - Use only what the user told you. Never invent names, addresses or terms. Ask if unsure.
 - To erase a field, name it in "clear". Do this only when the user asks to remove a value.
+- To remove a time limit, set mndaTerm to "continues" or confidentialityTerm to "perpetual".
+- When you set a number of years, also set its term to "expires" or "years".
 - Only say a value was saved if you set it in this answer or it is in the current fields.
 - "Not applied." in an earlier message means the app rejected that value. Ask for a valid one.
 

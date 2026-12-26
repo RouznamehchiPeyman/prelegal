@@ -18,5 +18,6 @@ def complete[T: BaseModel](messages: list[dict[str, str]], response_model: type[
         response_format=response_model,
         reasoning_effort="none",
         timeout=TIMEOUT_SECONDS,
+        max_retries=0,
     )
     return response_model.model_validate_json(response.choices[0].message.content)

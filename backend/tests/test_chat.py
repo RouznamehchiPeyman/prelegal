@@ -1,6 +1,9 @@
 import json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
 from types import SimpleNamespace
 
+import litellm
 import pytest
 from litellm.exceptions import AuthenticationError
 from litellm.llms.base_llm.base_utils import type_to_response_format_param
@@ -94,3 +97,47 @@ def test_the_schema_makes_the_model_answer_for_every_field():
     assert schema["strict"] is True
     updates = schema["schema"]["$defs"]["NdaUpdates"]
     assert updates["required"] == list(NdaUpdates.model_fields)
+
+
+def test_time_limits_cannot_be_cleared():
+    clearable = NdaTurn.model_json_schema()["properties"]["clear"]["items"]["enum"]
+    terms = {"mndaTerm", "mndaTermYears", "confidentialityTerm", "confidentialityYears"}
+    assert set(clearable) == set(NdaUpdates.model_fields) - terms
+
+
+def test_a_long_ai_reply_does_not_block_the_chat(client, answer):
+    answer(json.dumps({"reply": "Hi", "updates": NO_UPDATES, "clear": []}))
+    long = "x" * 10_001
+    messages = [{"role": "assistant", "content": long}, *REQUEST["messages"]]
+    assert client.post("/api/chat", json=REQUEST | {"messages": messages}).status_code == 200
+    messages = [{"role": "user", "content": long}]
+    assert client.post("/api/chat", json=REQUEST | {"messages": messages}).status_code == 422
+
+
+@pytest.fixture
+def failing_provider(monkeypatch):
+    """Send LiteLLM's calls to a local server that always fails, and list them."""
+    calls = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            calls.append(self.path)
+            self.send_error(500)
+
+        def log_message(self, *args):
+            pass
+
+    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_port}"
+        monkeypatch.setenv("OPENAI_BASE_URL", url)
+        monkeypatch.setenv("OPENAI_API_BASE", url)
+        monkeypatch.setattr("app.llm.completion", litellm.completion)
+        yield calls
+        server.shutdown()
+
+
+def test_a_failed_call_is_not_retried(client, failing_provider):
+    assert client.post("/api/chat", json=REQUEST).status_code == 502
+    assert len(failing_provider) == 1

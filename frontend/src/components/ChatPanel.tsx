@@ -8,6 +8,8 @@ import {
 } from "react";
 import type { useChat } from "@/hooks/useChat";
 
+const MAX_LENGTH = 4000;
+
 const subscribeToNothing = () => () => {};
 
 /** False in the server-rendered page, true once React has taken over in the browser. */
@@ -25,6 +27,8 @@ function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
 export function ChatPanel({ messages, busy, error, send }: ReturnType<typeof useChat>) {
   const hydrated = useHydrated();
   const [draft, setDraft] = useState("");
+  const excess = draft.trim().length - MAX_LENGTH;
+  const problem = excess > 0 ? `Your message is ${excess} characters too long.` : error;
   const log = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -34,7 +38,7 @@ export function ChatPanel({ messages, busy, error, send }: ReturnType<typeof use
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const text = draft.trim();
-    if (!text || busy) return;
+    if (!text || busy || excess > 0) return;
     setDraft("");
     if (!(await send(text))) setDraft(text);
   }
@@ -52,9 +56,9 @@ export function ChatPanel({ messages, busy, error, send }: ReturnType<typeof use
         ))}
         {busy && <p className="message assistant thinking">Thinking…</p>}
       </div>
-      {error && (
+      {problem && (
         <p className="error" role="alert">
-          {error}
+          {problem}
         </p>
       )}
       <form className="composer" onSubmit={handleSubmit}>
@@ -63,14 +67,13 @@ export function ChatPanel({ messages, busy, error, send }: ReturnType<typeof use
         <textarea
           id="message"
           rows={3}
-          maxLength={4000}
           autoComplete="off"
           readOnly={busy}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={sendOnEnter}
         />
-        <button type="submit" className="primary" disabled={!hydrated || busy}>
+        <button type="submit" className="primary" disabled={!hydrated || busy || excess > 0}>
           Send
         </button>
       </form>
