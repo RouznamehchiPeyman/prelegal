@@ -7,7 +7,13 @@ A platform for drafting common legal agreement
 
 ## Run it
 
-Prelegal fills in a Mutual NDA and downloads it as a PDF. It needs [Docker](https://docs.docker.com/get-started/get-docker/).
+Prelegal creates a Mutual NDA through a chat with AI and downloads it as a PDF. It needs [Docker](https://docs.docker.com/get-started/get-docker/) and an OpenAI API key, in a file named `.env` in this folder:
+
+```
+OPENAI_API_KEY=your-key
+```
+
+Chat messages and the document's details are sent to OpenAI, which charges for each message. Prelegal doesn't save them.
 
 | | Start | Stop |
 |---|---|---|
@@ -27,7 +33,7 @@ One container runs the FastAPI app in `backend/`, which serves the API under `/a
 uv run --no-project python -m unittest discover tests
 ```
 
-The [frontend README](frontend/README.md#check-it) covers the browser tests.
+The tests use a fake AI, so they cost nothing. The [frontend README](frontend/README.md#check-it) covers the browser tests.
 
 ## Templates
 

@@ -80,6 +80,21 @@ describe("validateForm", () => {
     ]);
   });
 
+  it.each(["DE", "delaware", "Washington, D.C.", "England"])(
+    "rejects %j as the governing law",
+    (governingLaw) => {
+      expect(validateForm({ ...COMPLETE_FORM, governingLaw })).toHaveProperty("governingLaw");
+    },
+  );
+
+  it("limits the length of free text", () => {
+    const long = "x".repeat(2001);
+    const form = { ...COMPLETE_FORM, purpose: long, jurisdiction: long, modifications: long };
+    expect(Object.keys(validateForm(form)).sort()).toEqual([
+      "jurisdiction", "modifications", "purpose",
+    ]);
+  });
+
   it("offers the 50 states and DC", () => {
     expect(new Set(GOVERNING_LAWS).size).toBe(51);
   });

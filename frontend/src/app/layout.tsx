@@ -6,7 +6,7 @@ const franklin = Libre_Franklin({ variable: "--font-ui", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Create a Mutual NDA | Prelegal",
-  description: "Fill in a Mutual NDA, preview it and download it as a PDF.",
+  description: "Create a Mutual NDA by chatting with AI, and download it as a PDF.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

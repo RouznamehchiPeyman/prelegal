@@ -86,6 +86,13 @@ const MAX_PARTY_LENGTH = 120;
 const MAX_ADDRESS_LENGTH = 300;
 const MAX_ADDRESS_LINES = 8;
 
+/** Limits on the other free text, far above what an NDA normally needs. */
+const MAX_LENGTHS: Partial<Record<FieldKey, number>> = {
+  purpose: 1000,
+  jurisdiction: 200,
+  modifications: 2000,
+};
+
 /** Trim and normalise typed text so the preview and PDF show the same thing. */
 export function cleanText(value: string): string {
   return value.normalize("NFC").replace(/\r\n?/g, "\n").replace(/\t/g, " ").trim();
@@ -119,7 +126,13 @@ export function validateForm(form: NdaForm): FormErrors {
     } else if (unsupported) {
       errors[key] =
         `The PDF can't show “${unsupported[0]}”. Use Latin, Greek or Cyrillic characters.`;
+    } else if (value.length > (MAX_LENGTHS[key] ?? Infinity)) {
+      errors[key] = `Use ${MAX_LENGTHS[key]} characters or fewer.`;
     }
+  }
+
+  if (form.governingLaw && !GOVERNING_LAWS.includes(form.governingLaw)) {
+    errors.governingLaw = "Choose a US state or the District of Columbia.";
   }
 
   const date = form.effectiveDate;
