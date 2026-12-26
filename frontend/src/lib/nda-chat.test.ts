@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { applyTurn, describeTurn, type NdaTurn } from "./nda-chat";
+import type { NdaForm } from "./form";
 import { COMPLETE_FORM } from "./test-form";
+
+const OPEN_ENDED: NdaForm = {
+  ...COMPLETE_FORM,
+  mndaTerm: "continues",
+  confidentialityTerm: "perpetual",
+};
 
 const turn = (updates: NdaTurn["updates"], clear: NdaTurn["clear"] = []): NdaTurn => ({
   reply: "OK",
@@ -12,9 +19,9 @@ describe("applyTurn", () => {
   it("changes only the fields with a value", () => {
     const { form, rejected } = applyTurn(
       COMPLETE_FORM,
-      turn({ governingLaw: "Texas", mndaTermYears: 3, purpose: null, party1Name: "" }),
+      turn({ governingLaw: "Texas", mndaTerm: 3, purpose: null, party1Name: "" }),
     );
-    expect(form).toEqual({ ...COMPLETE_FORM, governingLaw: "Texas", mndaTermYears: "3" });
+    expect(form).toEqual({ ...COMPLETE_FORM, governingLaw: "Texas", mndaTerm: "3" });
     expect(rejected).toEqual([]);
   });
 
@@ -23,20 +30,11 @@ describe("applyTurn", () => {
     expect(form).toEqual({ ...COMPLETE_FORM, party1Name: "", purpose: "" });
   });
 
-  it("switches a term", () => {
-    const { form } = applyTurn(
-      COMPLETE_FORM,
-      turn({ mndaTerm: "continues", confidentialityTerm: "perpetual" }),
-    );
-    expect(form.mndaTerm).toBe("continues");
-    expect(form.confidentialityTerm).toBe("perpetual");
-  });
-
   it.each([
     { governingLaw: "DE" },
     { effectiveDate: "2026-02-30" },
-    { mndaTermYears: 100 },
-    { confidentialityYears: 0 },
+    { mndaTerm: 100 },
+    { confidentialityTerm: 0 },
     { party1Company: "株式会社" },
     { party2Name: "x".repeat(121) },
   ])("rejects %j but keeps the valid changes", (bad) => {
@@ -45,53 +43,29 @@ describe("applyTurn", () => {
     expect(rejected).toHaveLength(1);
   });
 
-  it("rejects bad years even when the term is open-ended", () => {
-    const { form, rejected } = applyTurn(
-      COMPLETE_FORM,
-      turn({ mndaTerm: "continues", mndaTermYears: 100 }),
-    );
-    expect(form.mndaTermYears).toBe("1");
-    expect(rejected).toHaveLength(1);
+  it("keeps an open-ended term when a later answer is about something else", () => {
+    const say = (form: NdaForm, updates: NdaTurn["updates"]) => applyTurn(form, turn(updates)).form;
+    let form = say(COMPLETE_FORM, { mndaTerm: 3, confidentialityTerm: 3 });
+    expect(form).toEqual({ ...COMPLETE_FORM, mndaTerm: "3", confidentialityTerm: "3" });
+    form = say(form, { mndaTerm: "continues", confidentialityTerm: "perpetual" });
+    form = say(form, { party2Company: "Harbor" });
+    // Nothing is left of the 3 years, so it can't come back.
+    expect(form).toEqual({ ...OPEN_ENDED, party2Company: "Harbor" });
   });
 
-  it("switches to a time limit when only the years are given", () => {
-    const open = {
-      ...COMPLETE_FORM,
-      mndaTerm: "continues" as const,
-      confidentialityTerm: "perpetual" as const,
-    };
-    const { form } = applyTurn(open, turn({ mndaTermYears: 3, confidentialityYears: 100 }));
-    expect(form).toEqual({ ...open, mndaTerm: "expires", mndaTermYears: "3" });
+  it("switches from an open-ended term to a number of years", () => {
+    const { form, rejected } = applyTurn(OPEN_ENDED, turn({ mndaTerm: 2, confidentialityTerm: 5 }));
+    expect(form).toEqual({ ...COMPLETE_FORM, mndaTerm: "2", confidentialityTerm: "5" });
+    expect(rejected).toEqual([]);
   });
 
   it.each([0, 100])("keeps open-ended terms when a limit of %j years is rejected", (years) => {
-    const open = {
-      ...COMPLETE_FORM,
-      mndaTerm: "continues" as const,
-      confidentialityTerm: "perpetual" as const,
-    };
-    const limits = { mndaTerm: "expires", confidentialityTerm: "years" };
-    const bad = { mndaTermYears: years, confidentialityYears: years };
-    const { form, rejected } = applyTurn(open, turn({ ...limits, ...bad }));
-    expect(form).toEqual(open);
-    expect(rejected).toHaveLength(2);
-  });
-
-  it("sets a limit and its years together, and still allows an open-ended term", () => {
-    const { form } = applyTurn(
-      { ...COMPLETE_FORM, confidentialityTerm: "perpetual" },
-      turn({
-        mndaTerm: "continues",
-        mndaTermYears: 100,
-        confidentialityTerm: "years",
-        confidentialityYears: 5,
-      }),
+    const { form, rejected } = applyTurn(
+      OPEN_ENDED,
+      turn({ mndaTerm: years, confidentialityTerm: years }),
     );
-    expect(form).toEqual({
-      ...COMPLETE_FORM,
-      mndaTerm: "continues",
-      confidentialityYears: "5",
-    });
+    expect(form).toEqual(OPEN_ENDED);
+    expect(rejected).toHaveLength(2);
   });
 
   it("keeps the old value when its replacement is rejected", () => {

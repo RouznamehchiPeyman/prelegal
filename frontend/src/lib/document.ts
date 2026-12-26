@@ -69,8 +69,8 @@ function addTokens(coverPage: string, termsVersion: string): string {
     token("purpose"),
   );
   replace("[Today’s date]", token("effectiveDate"));
-  replace("Expires [1 year(s)]", `Expires ${token("mndaTermYears")}`);
-  replace("[1 year(s)]", token("confidentialityYears"));
+  replace("Expires [1 year(s)]", `Expires ${token("mndaTerm")}`);
+  replace("[1 year(s)]", token("confidentialityTerm"));
   replace("[Fill in state]", token("governingLaw"));
   replace(
     "[Fill in city or county and state, i.e. “courts located in New Castle, DE”]",
@@ -115,17 +115,16 @@ function buildValues(form: NdaForm): Values {
     const text = cleanText(value);
     return text ? { text, kind: "value" } : { text: `[${label}]`, kind: "missing" };
   };
-  const years = (selected: boolean, value: string): Run =>
-    selected ? required(formatYears(value), "Number of years") : { text: "___ year(s)" };
+  const years = (term: string, openEnded: string): Run =>
+    term === openEnded
+      ? { text: "___ year(s)" }
+      : required(formatYears(term), "Number of years");
 
   const values: Values = {
     purpose: required(form.purpose, "Purpose"),
     effectiveDate: required(formatDate(form.effectiveDate), "Effective date"),
-    mndaTermYears: years(form.mndaTerm === "expires", form.mndaTermYears),
-    confidentialityYears: years(
-      form.confidentialityTerm === "years",
-      form.confidentialityYears,
-    ),
+    mndaTerm: years(form.mndaTerm, "continues"),
+    confidentialityTerm: years(form.confidentialityTerm, "perpetual"),
     governingLaw: required(form.governingLaw, "State"),
     jurisdiction: required(form.jurisdiction, "City or county and state"),
     modifications: { text: formatModifications(form), kind: "value" },
@@ -200,8 +199,8 @@ function parseBlocks(markdown: string, values: Values): Block[] {
 
 /** Tick the options the user chose; they appear in this order on the cover page. */
 function selectOptions(blocks: Block[], form: NdaForm): Block[] {
-  const expires = form.mndaTerm === "expires";
-  const limited = form.confidentialityTerm === "years";
+  const expires = form.mndaTerm !== "continues";
+  const limited = form.confidentialityTerm !== "perpetual";
   const checked = [expires, !expires, limited, !limited];
   return blocks.map((block) =>
     block.type === "checkbox" ? { ...block, checked: checked.shift() ?? false } : block,

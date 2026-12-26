@@ -33,7 +33,7 @@ def answer(fake_completion):
 def test_chat_returns_the_reply_and_changes(client, answer):
     turn = {
         "reply": "Done.",
-        "updates": NO_UPDATES | {"governingLaw": "Delaware", "mndaTermYears": 2},
+        "updates": NO_UPDATES | {"governingLaw": "Delaware", "mndaTerm": 2, "confidentialityTerm": "perpetual"},
         "clear": ["party1Title"],
     }
     answer(json.dumps(turn))
@@ -101,8 +101,17 @@ def test_the_schema_makes_the_model_answer_for_every_field():
 
 def test_time_limits_cannot_be_cleared():
     clearable = NdaTurn.model_json_schema()["properties"]["clear"]["items"]["enum"]
-    terms = {"mndaTerm", "mndaTermYears", "confidentialityTerm", "confidentialityYears"}
-    assert set(clearable) == set(NdaUpdates.model_fields) - terms
+    assert set(clearable) == set(NdaUpdates.model_fields) - {"mndaTerm", "confidentialityTerm"}
+
+
+@pytest.mark.parametrize(
+    ("term", "open_ended"), [("mndaTerm", "continues"), ("confidentialityTerm", "perpetual")]
+)
+def test_a_time_limit_is_one_value(client, answer, term, open_ended):
+    assert [name for name in NdaUpdates.model_fields if "Years" in name] == []
+    for value, status in [(3, 200), (open_ended, 200), ("years", 502)]:
+        answer(json.dumps({"reply": "Hi", "updates": NO_UPDATES | {term: value}, "clear": []}))
+        assert client.post("/api/chat", json=REQUEST).status_code == status
 
 
 def test_a_long_ai_reply_does_not_block_the_chat(client, answer):

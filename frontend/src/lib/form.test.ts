@@ -22,10 +22,16 @@ describe("validateForm", () => {
     expect(validateForm({ ...COMPLETE_FORM, party1Name: "  \n" })).toHaveProperty("party1Name");
   });
 
-  it.each(["", "0", "1.5", "-1", "100", "two"])("rejects %j years", (years) => {
-    expect(validateForm({ ...COMPLETE_FORM, mndaTermYears: years })).toHaveProperty(
-      "mndaTermYears",
-    );
+  it.each(["", "0", "1.5", "-1", "100", "two", "３"])("rejects a term of %j years", (years) => {
+    const form = { ...COMPLETE_FORM, mndaTerm: years, confidentialityTerm: years };
+    expect(Object.keys(validateForm(form)).sort()).toEqual(["confidentialityTerm", "mndaTerm"]);
+  });
+
+  it("accepts open-ended terms, each with its own word", () => {
+    const terms = { mndaTerm: "continues", confidentialityTerm: "perpetual" };
+    expect(validateForm({ ...COMPLETE_FORM, ...terms })).toEqual({});
+    const swapped = { mndaTerm: "perpetual", confidentialityTerm: "continues" };
+    expect(Object.keys(validateForm({ ...COMPLETE_FORM, ...swapped }))).toHaveLength(2);
   });
 
   it.each(["202026-01-01", "0026-01-01", "1999-12-31", "2100-01-01", "2026-02-30", "2026-13-01"])(
@@ -41,32 +47,6 @@ describe("validateForm", () => {
       expect(validateForm({ ...COMPLETE_FORM, effectiveDate })).toEqual({});
     },
   );
-
-  it("ignores unsupported characters in a number of years that isn't used", () => {
-    const years = { mndaTermYears: "３", confidentialityYears: "３" };
-    expect(Object.keys(validateForm({ ...COMPLETE_FORM, ...years })).sort()).toEqual([
-      "confidentialityYears", "mndaTermYears",
-    ]);
-    expect(
-      validateForm({
-        ...COMPLETE_FORM,
-        ...years,
-        mndaTerm: "continues",
-        confidentialityTerm: "perpetual",
-      }),
-    ).toEqual({});
-  });
-
-  it("ignores the number of years when the term is open-ended", () => {
-    const form = {
-      ...COMPLETE_FORM,
-      mndaTerm: "continues" as const,
-      mndaTermYears: "",
-      confidentialityTerm: "perpetual" as const,
-      confidentialityYears: "",
-    };
-    expect(validateForm(form)).toEqual({});
-  });
 
   it("limits party details so each signature table row fits on a page", () => {
     const form = {

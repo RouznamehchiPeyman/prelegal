@@ -77,6 +77,25 @@ test("a detail can be removed", async ({ page }) => {
   await expect(page.getByText("1 detail left to complete")).toBeVisible();
 });
 
+test("a time limit that was removed doesn't come back", async ({ page }) => {
+  const requests = await fakeAi(
+    page,
+    { updates: { confidentialityTerm: 3 } },
+    { updates: { confidentialityTerm: "perpetual" } },
+    { updates: { party2Company: "Harbor" } },
+  );
+  await page.goto("/");
+  await say(page, "Protect it for 3 years");
+  await expect(preview(page).getByText("3 years")).toBeVisible();
+  await say(page, "Make that forever");
+  await expect(preview(page).getByText("3 years")).toBeHidden();
+  await say(page, "Party 2 is Harbor");
+  await expect(preview(page).getByRole("cell", { name: "Harbor" })).toBeVisible();
+  await expect(preview(page).getByText("3 years")).toBeHidden();
+  expect(requests[2].fields.confidentialityTerm).toBe("perpetual");
+  expect(Object.values(requests[2].fields)).not.toContain("3");
+});
+
 test("if the AI fails, the message is kept so it can be sent again", async ({ page }) => {
   await page.route("**/api/chat", (route) =>
     route.fulfill({ status: 502, json: { detail: "The AI couldn't answer." } }),
