@@ -35,7 +35,8 @@ Say that the ones left empty will show as "None".
 
 How to fill in fields:
 - In "updates", list only the fields that the latest message changes.
-- Use only the fields of the chosen document. If none is chosen, leave "updates" empty.
+- Use only the fields of the chosen document. If none is chosen, leave "updates" empty and \
+don't say that anything was saved.
 - Use only what the user told you. Never invent names, addresses or terms. Ask if unsure.
 - To erase a field, name it in "clear". Do this only when the user asks to remove a value.
 - Only say a value was saved if you set it in this answer or it is in the current fields.
@@ -49,8 +50,14 @@ KIND_RULES = {
 
 
 def _describe_field(id: str, field: dict) -> str:
-    rule = KIND_RULES.get(field.get("kind"), "").format(**field)
-    return f"- {id} ({field['label']}): {field['meaning']}. {rule}".rstrip()
+    parts = [f"{id} ({field['label']}): {field['meaning']}."]
+    if "kind" in field:
+        parts.append(KIND_RULES.get(field["kind"], "").format(**field))
+    if "requiredWith" in field:
+        parts.append(f"Required if {field['requiredWith']} is filled.")
+    if "default" in field:
+        parts.append(f'It starts as "{field["default"]}".')
+    return " ".join(filter(None, parts))
 
 
 def _describe_document(document: dict) -> str:
@@ -60,7 +67,7 @@ def _describe_document(document: dict) -> str:
         f"  Optional: {', '.join(document['optional'])}",
     ]
     for id, changes in document.get("overrides", {}).items():
-        lines.append(f"  In this document, {_describe_field(id, FIELDS[id] | changes)[2:]}")
+        lines.append(f"  Only in {document['id']}, {_describe_field(id, FIELDS[id] | changes)}")
     return "\n".join(lines)
 
 
@@ -68,9 +75,13 @@ LIBRARY = "\n\n".join(
     [
         "Documents:",
         *map(_describe_document, DOCUMENTS.values()),
-        "Fields:\n" + "\n".join(_describe_field(id, field) for id, field in FIELDS.items()),
+        "Fields:\n" + "\n".join(f"- {_describe_field(id, field)}" for id, field in FIELDS.items()),
     ]
 )
+
+
+def _to_json(fields: dict[str, str]) -> str:
+    return json.dumps(fields, ensure_ascii=False, indent=2)
 
 
 def _describe_progress(document_id: str | None, fields: dict[str, str]) -> str:
@@ -78,10 +89,14 @@ def _describe_progress(document_id: str | None, fields: dict[str, str]) -> str:
         return "No document is chosen yet."
     document = DOCUMENTS[document_id]
     current = {id: fields.get(id, "") for id in document["required"] + document["optional"]}
-    missing = [id for id in document["required"] if not current[id]]
+    missing = [
+        id
+        for id in current
+        if not current[id]
+        and (id in document["required"] or current.get(FIELDS[id].get("requiredWith")))
+    ]
     return (
-        f"The chosen document is {document_id}.\n\n"
-        f"Current fields:\n{json.dumps(current, ensure_ascii=False, indent=2)}\n\n"
+        f"The chosen document is {document_id}.\n\nCurrent fields:\n{_to_json(current)}\n\n"
         f"Required fields still empty: {', '.join(missing) or 'none'}"
     )
 
@@ -89,4 +104,8 @@ def _describe_progress(document_id: str | None, fields: dict[str, str]) -> str:
 def system_prompt(document_id: str | None, fields: dict[str, str], today: date) -> str:
     """Combine the instructions with today's date and the document so far."""
     progress = _describe_progress(document_id, fields)
-    return f"{INSTRUCTIONS}\n{LIBRARY}\n\nToday is {today:%A} {today}.\n\n{progress}"
+    entered = _to_json({id: value for id, value in fields.items() if value})
+    return (
+        f"{INSTRUCTIONS}\n{LIBRARY}\n\nToday is {today:%A} {today}.\n\n{progress}\n\n"
+        f"If the user switches document, these values are kept where it has the same field:\n{entered}"
+    )

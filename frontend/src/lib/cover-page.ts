@@ -2,13 +2,13 @@
 import { answer, formatDate } from "./answer";
 import type { DocumentType, Field, Values } from "./library";
 import type { Block, Run } from "./markdown";
-import { cleanText } from "./validate";
+import { cleanText, isRequired } from "./validate";
 
 const PARTY_DETAILS = ["Company", "Name", "Title", "Address"];
 
-function showAnswer(field: Field, value: string): Run {
+function showAnswer(field: Field, value: string, required: boolean): Run {
   const text = field.kind === "date" ? formatDate(value) : value;
-  return text || field.required ? answer(text, field.label) : { text: "None" };
+  return text || required ? answer(text, field.label) : { text: "None" };
 }
 
 const capitalize = (role: string) => role[0].toUpperCase() + role.slice(1);
@@ -16,7 +16,7 @@ const capitalize = (role: string) => role[0].toUpperCase() + role.slice(1);
 function answersTable({ parties, fields }: DocumentType, values: Values): Block {
   const row = (label: string, id: string) => [
     [{ text: label }],
-    [showAnswer(fields[id], values[id])],
+    [showAnswer(fields[id], values[id], isRequired(fields[id], values))],
   ];
   const partyFields = parties.flatMap((role) => PARTY_DETAILS.map((detail) => role + detail));
   const terms = Object.keys(fields).filter((id) => !partyFields.includes(id));

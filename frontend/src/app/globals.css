@@ -255,6 +255,10 @@ h1 {
   white-space: pre-wrap;
 }
 
+.run-term {
+  background: var(--tint);
+}
+
 .run-missing {
   background: var(--yellow);
   padding: 0 0.2em;
@@ -280,16 +284,16 @@ h1 {
 }
 
 .clause {
-  grid-template-columns: 2rem 1fr;
+  grid-template-columns: 2.5rem 1fr;
 }
 
 /* Subclauses line up with the text of the clause above. */
 .clause[data-depth="2"] {
-  margin-left: 2.6rem;
+  margin-left: 3.1rem;
 }
 
 .clause[data-depth="3"] {
-  margin-left: 5.2rem;
+  margin-left: 6.2rem;
 }
 
 .box {

@@ -3,6 +3,8 @@
 export interface Field {
   label: string;
   required: boolean;
+  /** Another field that makes this one required once it is filled. */
+  requiredWith?: string;
   /** Plain one-line text if left out. */
   kind?: "long" | "date" | "usState" | "term";
   maxLength?: number;
@@ -29,10 +31,3 @@ export type Library = Record<string, DocumentType>;
 
 /** Values by field id. Documents share ids, so a value carries over between them. */
 export type Values = Record<string, string>;
-
-/** The value of every field in a document, using its default if nothing was entered. */
-export function documentValues(document: DocumentType, values: Values): Values {
-  return Object.fromEntries(
-    Object.entries(document.fields).map(([id, field]) => [id, values[id] ?? field.default ?? ""]),
-  );
-}

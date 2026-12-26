@@ -65,7 +65,7 @@ Built:
 - V1 foundation (PL-4): one Docker container, started and stopped by the scripts in `scripts/`. FastAPI serves the static frontend and `/api/health`, with API docs at `/api/docs`. SQLite is recreated at every start with an empty `users` table (`email`, `password_hash`), which only the health check uses.
 - AI chat (PL-5), which replaced the form. `POST /api/chat` gets the conversation, the chosen document and its current fields. It returns the `document` (null means no change), field `updates`, a `clear` list and a reply. The browser validates each value before using it. Nothing is saved on the server.
 - All 11 documents (PL-6), chosen in the chat. The Mutual NDA and its cover page count as one. The AI offers the closest document if the user wants an unsupported one.
-  - `documents.json` lists every field, and which ones each document requires. The backend and frontend both read it, so a new field or document is added there. Documents share field ids, so values carry over when the user switches.
+  - `documents.json` lists every field, and which ones each document requires. The backend and frontend both read it, so a new field or document is added there. Documents share field ids, so values carry over when the user switches. `requiredWith` makes a field required once another one is filled.
   - Backend: `llm.py` (LiteLLM call), `documents/` (library, prompt and answer schema), `routers/chat.py`.
   - Frontend, in `lib/`: `templates.ts` (loads the library), `validate.ts`, `turn.ts` (applies answers, and adds a question if the AI didn't ask for something missing), `markdown.ts` (parses templates), `nda-cover.ts` (the NDA's own cover page), `cover-page.ts` (a generated one for the rest).
 - The color scheme above, on the whole page.

@@ -74,6 +74,7 @@ const styles = StyleSheet.create({
   labelCell: { flex: 0.72 },
   answerCell: { flex: 2 },
   bold: { fontWeight: 700 },
+  term: { backgroundColor: "#e9f5fb" },
   link: { color: "#000000" },
   // react-pdf drops this dynamic text if it has a height or is placed from the bottom.
   pageNumber: {
@@ -103,7 +104,7 @@ function Runs({ runs }: { runs: Run[] }) {
       return <Text key={i} style={styles.hint}>{`\n${run.text}`}</Text>;
     }
     return (
-      <Text key={i} style={run.kind === "bold" ? styles.bold : {}}>
+      <Text key={i} style={[run.kind === "bold" ? styles.bold : {}, run.term ? styles.term : {}]}>
         {run.text}
       </Text>
     );
@@ -139,8 +140,8 @@ function PdfBlock({ block }: { block: Block }) {
         <View
           style={[styles.row, { marginLeft: CLAUSE_INDENTS[block.depth] }]}
           wrap={false}
-          // A section title has only one run. Keep it on the same page as its first clause.
-          minPresenceAhead={block.runs.length === 1 && block.depth === 0 ? 150 : undefined}
+          // A title without text has only one run. Keep it on the same page as its first clause.
+          minPresenceAhead={block.runs.length === 1 && block.depth < 2 ? 150 : undefined}
         >
           <Text style={styles.clauseNumber}>{block.number}</Text>
           <Text style={styles.rowText}>

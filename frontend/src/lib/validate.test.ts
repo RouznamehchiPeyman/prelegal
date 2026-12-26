@@ -2,16 +2,24 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import * as fontkit from "fontkit";
 import { describe, expect, it } from "vitest";
-import type { Values } from "./library";
+import type { DocumentType, Values } from "./library";
 import { loadLibrary } from "./templates";
 import { fillIn, NDA_VALUES } from "./test-values";
-import { GOVERNING_LAWS, incompleteFields } from "./validate";
+import { GOVERNING_LAWS, documentValues, missingFields, validateValue } from "./validate";
 
 const library = loadLibrary();
-const incomplete = (values: Values) => incompleteFields(library["mutual-nda"], values).sort();
+const nda = library["mutual-nda"];
 
-describe("incompleteFields", () => {
-  it("accepts a complete form without the optional fields", () => {
+/** The fields that are missing or have a value that isn't allowed. */
+function problems(document: DocumentType, values: Values): string[] {
+  const { fields } = document;
+  const invalid = Object.keys(values).filter((id) => validateValue(fields[id], values[id]));
+  return [...new Set([...invalid, ...missingFields(document, values)])].sort();
+}
+const incomplete = (values: Values) => problems(nda, values);
+
+describe("a document's values", () => {
+  it("accepts a complete values without the optional fields", () => {
     expect(incomplete(NDA_VALUES)).toEqual([]);
   });
 
@@ -28,8 +36,8 @@ describe("incompleteFields", () => {
   });
 
   it.each(["", "0", "1.5", "-1", "100", "two", "３"])("rejects a term of %j years", (years) => {
-    const form = { ...NDA_VALUES, mndaTerm: years, confidentialityTerm: years };
-    expect(incomplete(form)).toEqual(["confidentialityTerm", "mndaTerm"]);
+    const values = { ...NDA_VALUES, mndaTerm: years, confidentialityTerm: years };
+    expect(incomplete(values)).toEqual(["confidentialityTerm", "mndaTerm"]);
   });
 
   it("accepts open-ended terms, each with its own word", () => {
@@ -54,13 +62,13 @@ describe("incompleteFields", () => {
   );
 
   it("limits party details so each signature table row fits on a page", () => {
-    const form = {
+    const values = {
       ...NDA_VALUES,
       party1Title: "x".repeat(121),
       party1Address: "x".repeat(301),
       party2Address: "x\n".repeat(9),
     };
-    expect(incomplete(form)).toEqual([
+    expect(incomplete(values)).toEqual([
       "party1Address", "party1Title", "party2Address",
     ]);
   });
@@ -74,21 +82,21 @@ describe("incompleteFields", () => {
 
   it("limits the length of free text", () => {
     const long = "x".repeat(2001);
-    const form = { ...NDA_VALUES, purpose: long, jurisdiction: long, modifications: long };
-    expect(incomplete(form)).toEqual([
+    const values = { ...NDA_VALUES, purpose: long, jurisdiction: long, modifications: long };
+    expect(incomplete(values)).toEqual([
       "jurisdiction", "modifications", "purpose",
     ]);
   });
 
   it.each(Object.values(library))("needs only the required fields of the $name", (document) => {
-    expect(incompleteFields(document, fillIn(document))).toEqual([]);
-    expect(incompleteFields(document, {}).length).toBeGreaterThan(5);
+    expect(problems(document, fillIn(document))).toEqual([]);
+    expect(problems(document, {}).length).toBeGreaterThan(5);
   });
 
   it("accepts any place as the governing law outside the Mutual NDA", () => {
     const pilot = library["pilot-agreement"];
     const values = { ...fillIn(pilot), governingLaw: "England and Wales" };
-    expect(incompleteFields(pilot, values)).toEqual([]);
+    expect(problems(pilot, values)).toEqual([]);
   });
 
   it("limits answers so each row of a cover page fits on a page", () => {
@@ -99,9 +107,21 @@ describe("incompleteFields", () => {
       productDescription: "x\n".repeat(21),
       fees: "x".repeat(1001),
     };
-    expect(incompleteFields(pilot, values).sort()).toEqual([
+    expect(problems(pilot, values)).toEqual([
       "fees", "pilotPeriod", "productDescription",
     ]);
+  });
+
+  it("needs a field once the one it goes with is filled", () => {
+    const partnership = library["partnership-agreement"];
+    const values = { ...fillIn(partnership), increasedClaims: "Data breaches" };
+    expect(missingFields(partnership, values)).toEqual(["increasedCapAmount"]);
+  });
+
+  it("leaves out a value from another document that isn't allowed", () => {
+    const values = { ...NDA_VALUES, governingLaw: "England" };
+    expect(documentValues(nda, values).governingLaw).toBe("");
+    expect(missingFields(nda, values)).toEqual(["governingLaw"]);
   });
 
   it("offers the 50 states and DC", () => {

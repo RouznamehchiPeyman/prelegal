@@ -29,5 +29,20 @@ def test_the_ai_offers_the_closest_document():
 def test_rules_for_special_fields_are_explained():
     prompt = system_prompt(None, {}, TODAY)
     assert '1 to 99, or "perpetual" for no time limit' in prompt
-    assert "In this document, governingLaw (Governing Law): the full name of a US state" in prompt
-    assert "{" not in prompt
+    assert "Only in mutual-nda, governingLaw (Governing Law): the full name of a US state" in prompt
+    assert 'It starts as "1".' in prompt
+    assert "{openEnded}" not in prompt
+
+
+def test_a_field_can_be_required_because_of_another():
+    fields = dict.fromkeys(DOCUMENTS["partnership-agreement"]["required"], "x")
+    assert "still empty: none" in system_prompt("partnership-agreement", fields, TODAY)
+    fields["increasedClaims"] = "Data breaches"
+    prompt = system_prompt("partnership-agreement", fields, TODAY)
+    assert "still empty: increasedCapAmount\n" in prompt
+
+
+def test_the_ai_sees_values_from_an_earlier_document():
+    fields = {"customerCompany": "Harbor", "party1Name": ""}
+    prompt = system_prompt("mutual-nda", fields, TODAY)
+    assert prompt.endswith('has the same field:\n{\n  "customerCompany": "Harbor"\n}')

@@ -23,22 +23,22 @@ const turn = (updates: Updates, clear: string[] = [], document: string | null = 
 /** Apply a turn to an NDA with these values. */
 function apply(values: Values, answer: Turn) {
   const { draft, rejected } = applyTurn(library, { documentId: "mutual-nda", values }, answer);
-  return { form: draft.values, rejected };
+  return { values: draft.values, rejected };
 }
 
 describe("applyTurn", () => {
   it("changes only the fields with a value", () => {
-    const { form, rejected } = apply(
+    const { values, rejected } = apply(
       NDA_VALUES,
       turn({ governingLaw: "Texas", mndaTerm: "3", party1Name: "" }),
     );
-    expect(form).toEqual({ ...NDA_VALUES, governingLaw: "Texas", mndaTerm: "3" });
+    expect(values).toEqual({ ...NDA_VALUES, governingLaw: "Texas", mndaTerm: "3" });
     expect(rejected).toEqual([]);
   });
 
   it("clears only the named fields", () => {
-    const { form } = apply(NDA_VALUES, turn({}, ["party1Name", "purpose"]));
-    expect(form).toEqual({ ...NDA_VALUES, party1Name: "", purpose: "" });
+    const { values } = apply(NDA_VALUES, turn({}, ["party1Name", "purpose"]));
+    expect(values).toEqual({ ...NDA_VALUES, party1Name: "", purpose: "" });
   });
 
   it.each<Updates>([
@@ -49,60 +49,69 @@ describe("applyTurn", () => {
     { party1Company: "株式会社" },
     { party2Name: "x".repeat(121) },
   ])("rejects %j but keeps the valid changes", (bad) => {
-    const { form, rejected } = apply(NDA_VALUES, turn({ ...bad, party1Title: "CEO" }));
-    expect(form).toEqual({ ...NDA_VALUES, party1Title: "CEO" });
+    const { values, rejected } = apply(NDA_VALUES, turn({ ...bad, party1Title: "CEO" }));
+    expect(values).toEqual({ ...NDA_VALUES, party1Title: "CEO" });
     expect(rejected).toHaveLength(1);
   });
 
   it("keeps an open-ended term when a later answer is about something else", () => {
-    const say = (form: Values, updates: Updates) => apply(form, turn(updates)).form;
-    let form = say(NDA_VALUES, { mndaTerm: "3", confidentialityTerm: "3" });
-    expect(form).toEqual({ ...NDA_VALUES, mndaTerm: "3", confidentialityTerm: "3" });
-    form = say(form, { mndaTerm: "continues", confidentialityTerm: "perpetual" });
-    form = say(form, { party2Company: "Harbor" });
+    const say = (values: Values, updates: Updates) => apply(values, turn(updates)).values;
+    let values = say(NDA_VALUES, { mndaTerm: "3", confidentialityTerm: "3" });
+    expect(values).toEqual({ ...NDA_VALUES, mndaTerm: "3", confidentialityTerm: "3" });
+    values = say(values, { mndaTerm: "continues", confidentialityTerm: "perpetual" });
+    values = say(values, { party2Company: "Harbor" });
     // Nothing is left of the 3 years, so it can't come back.
-    expect(form).toEqual({ ...OPEN_ENDED, party2Company: "Harbor" });
+    expect(values).toEqual({ ...OPEN_ENDED, party2Company: "Harbor" });
+  });
+
+  it("accepts the ways the AI may write a term", () => {
+    const { values, rejected } = apply(
+      NDA_VALUES,
+      turn({ mndaTerm: "2 years", confidentialityTerm: "Perpetual" }),
+    );
+    expect(values).toEqual({ ...NDA_VALUES, mndaTerm: "2", confidentialityTerm: "perpetual" });
+    expect(rejected).toEqual([]);
   });
 
   it("switches from an open-ended term to a number of years", () => {
-    const { form, rejected } = apply(OPEN_ENDED, turn({ mndaTerm: "2", confidentialityTerm: "5" }));
-    expect(form).toEqual({ ...NDA_VALUES, mndaTerm: "2", confidentialityTerm: "5" });
+    const { values, rejected } = apply(OPEN_ENDED, turn({ mndaTerm: "2", confidentialityTerm: "5" }));
+    expect(values).toEqual({ ...NDA_VALUES, mndaTerm: "2", confidentialityTerm: "5" });
     expect(rejected).toEqual([]);
   });
 
   it.each([0, 100])("keeps open-ended terms when a limit of %j years is rejected", (years) => {
-    const { form, rejected } = apply(
+    const { values, rejected } = apply(
       OPEN_ENDED,
       turn({ mndaTerm: String(years), confidentialityTerm: String(years) }),
     );
-    expect(form).toEqual(OPEN_ENDED);
+    expect(values).toEqual(OPEN_ENDED);
     expect(rejected).toHaveLength(2);
   });
 
   it("keeps the old value when its replacement is rejected", () => {
-    const { form } = apply(
+    const { values } = apply(
       NDA_VALUES,
       turn({ governingLaw: "England" }, ["governingLaw"]),
     );
-    expect(form.governingLaw).toBe("Delaware");
+    expect(values.governingLaw).toBe("Delaware");
   });
 
   it("replaces special hyphens and spaces the AI may write", () => {
-    const { form, rejected } = apply(
+    const { values, rejected } = apply(
       NDA_VALUES,
       turn({ purpose: "A long\u2011term, co\u2010owned\u202Fproject" }),
     );
     expect(rejected).toEqual([]);
-    expect(form.purpose).toBe("A long-term, co-owned project");
+    expect(values.purpose).toBe("A long-term, co-owned project");
   });
 
   it("keeps line breaks only in fields that can have them", () => {
-    const { form } = apply(
+    const { values } = apply(
       NDA_VALUES,
       turn({ party1Name: "Ada\nPark", party1Address: "1 Main St\nDover" }),
     );
-    expect(form.party1Name).toBe("Ada Park");
-    expect(form.party1Address).toBe("1 Main St\nDover");
+    expect(values.party1Name).toBe("Ada Park");
+    expect(values.party1Address).toBe("1 Main St\nDover");
   });
 });
 
@@ -118,9 +127,9 @@ describe("choosing a document", () => {
     });
   });
 
-  it("changes nothing until a document is chosen", () => {
-    const result = applyTurn(library, EMPTY_DRAFT, turn({ customerCompany: "Harbor" }));
-    expect(result).toEqual({ draft: EMPTY_DRAFT, rejected: [], misplaced: [] });
+  it("keeps details given before a document is chosen", () => {
+    const { draft } = applyTurn(library, EMPTY_DRAFT, turn({ customerCompany: "Harbor" }));
+    expect(draft).toEqual({ documentId: null, values: { customerCompany: "Harbor" } });
   });
 
   it("keeps details that both documents have", () => {
@@ -130,13 +139,14 @@ describe("choosing a document", () => {
     expect(draft.values.customerCompany).toBe(pilotValues.customerCompany);
   });
 
-  it("drops a carried-over value that the new document doesn't allow", () => {
-    const pilot: Draft = {
-      documentId: "pilot-agreement",
-      values: { governingLaw: "England", effectiveDate: "2026-12-24" },
-    };
-    const { draft } = applyTurn(library, pilot, turn({}, [], "mutual-nda"));
-    expect(draft.values).toEqual({ effectiveDate: "2026-12-24" });
+  it("reports a carried-over value that isn't allowed, and keeps it for the first document", () => {
+    const pilot: Draft = { documentId: "pilot-agreement", values: { governingLaw: "England" } };
+    const { draft, rejected } = applyTurn(library, pilot, turn({}, [], "mutual-nda"));
+    expect(draft).toEqual({ documentId: "mutual-nda", values: { governingLaw: "England" } });
+    expect(rejected).toEqual(["Governing Law: Choose a US state or the District of Columbia."]);
+
+    const replaced = turn({ governingLaw: "Texas" }, [], "mutual-nda");
+    expect(applyTurn(library, pilot, replaced).rejected).toEqual([]);
   });
 
   it("reports a value for a field the document doesn't have", () => {

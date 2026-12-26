@@ -1,9 +1,9 @@
 /** Turns a document and the user's details into blocks for the preview and the PDF. */
 import { buildCoverPage } from "./cover-page";
-import { type DocumentType, documentValues, type Values } from "./library";
+import type { DocumentType, Values } from "./library";
 import { type Block, parseBlocks } from "./markdown";
 import { buildNdaCoverPage } from "./nda-cover";
-import { cleanText } from "./validate";
+import { cleanText, documentValues } from "./validate";
 
 export interface LegalDocument {
   title: string;

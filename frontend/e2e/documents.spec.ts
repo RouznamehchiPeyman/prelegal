@@ -100,6 +100,15 @@ test("switch to a document that needs a cover page, and download it", async ({ p
   await page.goto("/");
   await say(page, "Harbor will buy our software");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cloud Service Agreement");
+  // A clause number stays on one line.
+  const lines = await preview(page)
+    .getByText("13.33", { exact: true })
+    .evaluate((number) => {
+      const range = document.createRange();
+      range.selectNodeContents(number);
+      return range.getClientRects().length;
+    });
+  expect(lines).toBe(1);
   await say(page, "Actually, start with a trial");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pilot Agreement");
   expect(requests.map((request) => request.document)).toEqual([null, "cloud-service-agreement"]);

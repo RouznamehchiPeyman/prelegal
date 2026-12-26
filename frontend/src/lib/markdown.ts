@@ -10,6 +10,8 @@ export interface Run {
   /** `value` is a detail the user entered; `missing` is one still needed. */
   kind?: "bold" | "hint" | "value" | "missing";
   href?: string;
+  /** A word that takes its meaning from the cover page. The terms say these are highlighted. */
+  term?: boolean;
 }
 
 export type Block =
@@ -37,28 +39,37 @@ const INLINE = new RegExp(
   "g",
 );
 
-/** Make section titles bold, and drop the tags that only mark terms and anchors. */
+/** Make section titles bold, put markers around terms, and drop the tags for anchors. */
 function simplifySpans(text: string): string {
   return text
+    .replace(/<span class="[a-z]+_link"[^>]*>([^<]*)<\/span>/g, "\uE002$1\uE003")
     .replace(/<span class="header_\d"[^>]*>([^<]*)<\/span>/g, "**$1**")
     .replace(/<\/?span[^>]*>/g, "");
+}
+
+/** Split text into terms and the words between them. */
+function parseTerms(text: string, kind?: Run["kind"]): Run[] {
+  return text
+    .split(/\uE002(.*?)\uE003/)
+    .map((part, i): Run => ({ text: part, kind, term: i % 2 === 1 }))
+    .filter((run) => run.text);
 }
 
 function parseInline(text: string, values: Runs): Run[] {
   const runs: Run[] = [];
   let end = 0;
   for (const match of text.matchAll(INLINE)) {
-    if (match.index > end) runs.push({ text: text.slice(end, match.index) });
+    if (match.index > end) runs.push(...parseTerms(text.slice(end, match.index)));
     end = match.index + match[0].length;
 
     const { id, bold, link, href, url, hint } = match.groups!;
     if (id) runs.push(values[id]);
-    else if (bold) runs.push({ text: bold, kind: "bold" });
+    else if (bold) runs.push(...parseTerms(bold, "bold"));
     else if (link) runs.push({ text: link, href });
     else if (url) runs.push({ text: url, href: url });
     else runs.push({ text: hint, kind: "hint" });
   }
-  if (end < text.length) runs.push({ text: text.slice(end) });
+  if (end < text.length) runs.push(...parseTerms(text.slice(end)));
   return runs;
 }
 

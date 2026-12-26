@@ -11,7 +11,14 @@ function Runs({ runs }: { runs: Run[] }) {
         </a>
       );
     }
-    if (run.kind === "bold") return <strong key={i}>{run.text}</strong>;
+    if (run.kind === "bold" || run.term) {
+      const Tag = run.kind === "bold" ? "strong" : "span";
+      return (
+        <Tag key={i} className={run.term ? "run-term" : undefined}>
+          {run.text}
+        </Tag>
+      );
+    }
     if (run.kind) {
       return (
         <span key={i} className={`run-${run.kind}`}>

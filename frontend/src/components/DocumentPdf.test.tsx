@@ -6,7 +6,7 @@ import { buildDocument } from "@/lib/document";
 import type { DocumentType, Values } from "@/lib/library";
 import { loadLibrary } from "@/lib/templates";
 import { fillIn, NDA_VALUES } from "@/lib/test-values";
-import { incompleteFields } from "@/lib/validate";
+import { missingFields } from "@/lib/validate";
 import { DocumentPdf, registerFonts } from "./DocumentPdf";
 
 const library = loadLibrary();
@@ -18,12 +18,12 @@ interface PdfPage {
   lowest: number;
 }
 
-async function renderPages(form: Values, type = nda): Promise<string[]> {
-  return (await renderPdf(form, type)).map((page) => page.text);
+async function renderPages(values: Values, type = nda): Promise<string[]> {
+  return (await renderPdf(values, type)).map((page) => page.text);
 }
 
-async function renderPdf(form: Values, type: DocumentType = nda): Promise<PdfPage[]> {
-  const document = buildDocument(type, form);
+async function renderPdf(values: Values, type: DocumentType = nda): Promise<PdfPage[]> {
+  const document = buildDocument(type, values);
   const data = new Uint8Array(await renderToBuffer(<DocumentPdf document={document} />));
   const pdf = await getDocument({ data, verbosity: 0 }).promise;
   const pages: PdfPage[] = [];
@@ -52,16 +52,16 @@ describe("DocumentPdf", () => {
   });
 
   it("keeps the longest allowed signature table whole", async () => {
-    const form: Values = { ...NDA_VALUES };
+    const values: Values = { ...NDA_VALUES };
     for (const n of [1, 2] as const) {
-      form[`party${n}Name`] = "W".repeat(120);
-      form[`party${n}Title`] = "W".repeat(120);
-      form[`party${n}Company`] = "W".repeat(120);
-      form[`party${n}Address`] = "W".repeat(300);
+      values[`party${n}Name`] = "W".repeat(120);
+      values[`party${n}Title`] = "W".repeat(120);
+      values[`party${n}Company`] = "W".repeat(120);
+      values[`party${n}Address`] = "W".repeat(300);
     }
-    expect(incompleteFields(nda, form)).toEqual([]);
+    expect(missingFields(nda, values)).toEqual([]);
 
-    const pages = await renderPages(form);
+    const pages = await renderPages(values);
     const tablePage = pages.find((text) => text.includes("PARTY 1"))!;
     expect(tablePage).toContain("Notice Address");
     expect(tablePage.match(/W/g)).toHaveLength(2 * (3 * 120 + 300));
@@ -69,16 +69,16 @@ describe("DocumentPdf", () => {
 
   it("splits a signature table taller than a page without losing any of it", async () => {
     const wide = (length: number) => "WWWWWWWWW ".repeat(length / 10).trim();
-    const form: Values = {
+    const values: Values = {
       ...NDA_VALUES,
       party1Name: wide(120),
       party1Title: wide(120),
       party1Company: wide(120),
       party1Address: wide(300),
     };
-    expect(incompleteFields(nda, form)).toEqual([]);
+    expect(missingFields(nda, values)).toEqual([]);
 
-    const pages = await renderPdf(form);
+    const pages = await renderPdf(values);
     const text = pages.map((page) => page.text).join("");
     expect(text.match(/W{9}/g)).toHaveLength(3 * 12 + 30);
     pages.forEach((page, i) => {
@@ -110,7 +110,10 @@ describe("DocumentPdf", () => {
       for (const run of runs) expect(text).toContain(plain(run.text));
     }
     const titles = standardTerms.flatMap((block) =>
-      block.type === "clause" && block.depth === 0 && block.runs.length === 1
+      block.type === "clause" &&
+      block.depth < 2 &&
+      block.runs.length === 1 &&
+      block.runs[0].kind === "bold"
         ? [block.runs[0].text]
         : [],
     );
@@ -126,7 +129,7 @@ describe("DocumentPdf", () => {
     // A wide letter that the templates never use.
     const long = "Щ\n".repeat(19) + "Щ".repeat(1000 - 38);
     const values = { ...fillIn(pilot), productDescription: long, fees: long };
-    expect(incompleteFields(pilot, values)).toEqual([]);
+    expect(missingFields(pilot, values)).toEqual([]);
     const pages = await renderPdf(values, pilot);
     const letters = pages.map((page) => page.text).join("").match(/Щ/g)!;
     expect(letters).toHaveLength(2 * long.replaceAll("\n", "").length);

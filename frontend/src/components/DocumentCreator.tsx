@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useChat } from "@/hooks/useChat";
 import { type Message, postChat, todayIso } from "@/lib/chat";
 import { buildDocument, documentFilename } from "@/lib/document";
-import { documentValues, type Library } from "@/lib/library";
+import type { Library } from "@/lib/library";
 import {
   applyTurn,
   describeTurn,
@@ -13,7 +13,7 @@ import {
   GREETING,
   type Turn,
 } from "@/lib/turn";
-import { incompleteFields } from "@/lib/validate";
+import { documentValues, missingFields } from "@/lib/validate";
 import { ChatPanel } from "./ChatPanel";
 import { DocumentPreview } from "./DocumentPreview";
 
@@ -37,18 +37,18 @@ export function DocumentCreator({ library }: { library: Library }) {
   const [download, setDownload] = useState<DownloadState>("idle");
   const chat = useChat(GREETING, exchange);
 
-  const type = draft.documentId ? library[draft.documentId] : undefined;
+  const chosen = draft.documentId ? library[draft.documentId] : undefined;
   const legalDocument = useMemo(
-    () => type && buildDocument(type, draft.values),
-    [type, draft.values],
+    () => chosen && buildDocument(chosen, draft.values),
+    [chosen, draft.values],
   );
-  const missing = type && incompleteFields(type, draft.values).length;
+  const missing = chosen && missingFields(chosen, draft.values).length;
 
   async function exchange(history: Message[]): Promise<string> {
     const turn = await postChat<Turn>({
       today: todayIso(),
       document: draft.documentId,
-      fields: type ? documentValues(type, draft.values) : {},
+      fields: { ...draft.values, ...(chosen && documentValues(chosen, draft.values)) },
       messages: history.slice(-MAX_MESSAGES),
     });
     const result = applyTurn(library, draft, turn);
@@ -61,7 +61,7 @@ export function DocumentCreator({ library }: { library: Library }) {
     try {
       // The PDF library is large, so load it only when it's needed.
       const { createPdf } = await import("./DocumentPdf");
-      saveFile(await createPdf(legalDocument!), documentFilename(type!, draft.values));
+      saveFile(await createPdf(legalDocument!), documentFilename(chosen!, draft.values));
       setDownload("idle");
     } catch (error) {
       console.error("PDF creation failed", error);
@@ -83,7 +83,7 @@ export function DocumentCreator({ library }: { library: Library }) {
       <div className="details">
         <header>
           <p className="brand">Prelegal</p>
-          <h1>{type?.name ?? "Create a legal document"}</h1>
+          <h1>{chosen?.name ?? "Create a legal document"}</h1>
           <p className="small-print">
             Your messages and the details in the document are sent to OpenAI to write the
             replies. Prelegal doesn&apos;t save them. It is a prototype and doesn&apos;t give

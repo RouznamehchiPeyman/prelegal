@@ -4,13 +4,14 @@
     "effectiveDate": {"label": "Effective Date", "meaning": "when the document takes effect", "kind": "date"},
     "mndaTerm": {"label": "MNDA Term", "meaning": "how long the NDA lasts", "kind": "term", "openEnded": "continues", "default": "1"},
     "confidentialityTerm": {"label": "Term of Confidentiality", "meaning": "how long information stays protected", "kind": "term", "openEnded": "perpetual", "default": "1"},
-    "governingLaw": {"label": "Governing Law", "meaning": "the state or country whose laws apply"},
+    "governingLaw": {"label": "Governing Law", "meaning": "the state or country whose laws apply; anywhere in the world"},
     "jurisdiction": {"label": "Jurisdiction", "meaning": "only the city or county and state of the courts, such as \"New Castle, Delaware\""},
     "modifications": {"label": "MNDA Modifications", "meaning": "changes to the standard terms, in the user's words", "kind": "long", "maxLength": 2000, "maxLines": 100},
     "chosenCourts": {"label": "Chosen Courts", "meaning": "the courts that settle disputes, such as \"the courts of New York County, New York\""},
     "agreement": {"label": "Agreement", "meaning": "the main agreement this document adds to: its name, date and parties", "kind": "long"},
     "productDescription": {"label": "Product", "meaning": "what the product is and does", "kind": "long"},
     "servicesDescription": {"label": "Services", "meaning": "what services the provider performs", "kind": "long"},
+    "supportServices": {"label": "Services", "meaning": "the support and maintenance the provider gives", "kind": "long"},
     "orderDate": {"label": "Order Date", "meaning": "when the order starts", "kind": "date"},
     "subscriptionPeriod": {"label": "Subscription Period", "meaning": "how long the customer has access, such as \"12 months from the Order Date\""},
     "nonRenewalNoticeDate": {"label": "Non-Renewal Notice Date", "meaning": "the deadline to say no to automatic renewal, such as \"30 days before the Subscription Period ends\""},
@@ -24,8 +25,8 @@
     "warrantyPeriod": {"label": "Warranty Period", "meaning": "how long the provider guarantees that the software works as documented"},
     "deletionProcedure": {"label": "Deletion Procedure", "meaning": "how the customer removes the software when the agreement ends", "kind": "long"},
     "generalCapAmount": {"label": "General Cap Amount", "meaning": "the most each party can owe for claims in general, such as an amount or \"the fees paid in the last 12 months\""},
-    "increasedClaims": {"label": "Increased Claims", "meaning": "kinds of claims that have a higher cap; if set, also ask for increasedCapAmount", "kind": "long"},
-    "increasedCapAmount": {"label": "Increased Cap Amount", "meaning": "the higher cap for increasedClaims"},
+    "increasedClaims": {"label": "Increased Claims", "meaning": "kinds of claims that have a higher cap", "kind": "long"},
+    "increasedCapAmount": {"label": "Increased Cap Amount", "meaning": "the higher cap for increasedClaims", "requiredWith": "increasedClaims"},
     "unlimitedClaims": {"label": "Unlimited Claims", "meaning": "kinds of claims that have no cap", "kind": "long"},
     "providerCoveredClaim": {"label": "Provider Covered Claim", "meaning": "claims by outsiders that the provider protects the customer from", "kind": "long"},
     "customerCoveredClaim": {"label": "Customer Covered Claim", "meaning": "claims by outsiders that the customer protects the provider from", "kind": "long"},
@@ -38,7 +39,7 @@
     "uptimeCredit": {"label": "Uptime Credit", "meaning": "the credit the customer gets if the target uptime is missed", "kind": "long"},
     "targetResponseTime": {"label": "Target Response Time", "meaning": "how fast support answers, such as \"4 business hours\""},
     "responseTimeCredit": {"label": "Response Time Credit", "meaning": "the credit the customer gets if support answers late", "kind": "long"},
-    "supportChannel": {"label": "Support Channel", "meaning": "where support requests are sent, such as an email address"},
+    "supportChannel": {"label": "Support Channel", "meaning": "where support requests are sent, such as an email address", "requiredWith": "targetResponseTime"},
     "scheduledDowntime": {"label": "Scheduled Downtime", "meaning": "planned maintenance that doesn't count as downtime", "kind": "long"},
     "dataSubjects": {"label": "Categories of Data Subjects", "meaning": "whose personal data is processed, such as the customer's employees", "kind": "long"},
     "personalData": {"label": "Categories of Personal Data", "meaning": "what personal data is processed, such as names and email addresses", "kind": "long"},
@@ -57,12 +58,12 @@
     "resubmissionPeriod": {"label": "Resubmission Period", "meaning": "how long the provider has to fix a rejected deliverable"},
     "customerObligations": {"label": "Customer Obligations", "meaning": "what the customer must do or supply", "kind": "long"},
     "customerPolicies": {"label": "Customer Policies", "meaning": "the customer's policies that the provider must follow", "kind": "long"},
-    "timeOfAssignment": {"label": "Time of Assignment", "meaning": "when the customer comes to own the deliverables, such as \"on full payment\""},
+    "timeOfAssignment": {"label": "Time of Assignment", "meaning": "when the customer comes to own the deliverables, such as \"on full payment\"", "requiredWith": "deliverables"},
     "insuranceMinimums": {"label": "Insurance Minimums", "meaning": "the insurance each party must have", "kind": "long"},
     "sowTerm": {"label": "SOW Term", "meaning": "how long the work under this agreement lasts"},
     "obligations": {"label": "Obligations", "meaning": "what each partner must do", "kind": "long"},
     "endDate": {"label": "End Date", "meaning": "when the partnership ends: a date or an event"},
-    "territory": {"label": "Territory", "meaning": "where the partners may use each other's brand"},
+    "territory": {"label": "Territory", "meaning": "where the partners may use each other's brand; without it, they may not use it"},
     "brandGuidelines": {"label": "Brand Guidelines", "meaning": "rules for using each other's name and logo", "kind": "long"},
     "breachNotificationPeriod": {"label": "Breach Notification Period", "meaning": "how fast the provider must report a breach, such as \"5 business days\""},
     "limitations": {"label": "Limitations", "meaning": "limits on subcontractors, offshoring, or de-identifying or aggregating health information", "kind": "long"},
@@ -91,7 +92,7 @@
     "partnerName": {"label": "Partner Signer", "meaning": "the person signing", "maxLength": 120},
     "partnerTitle": {"label": "Partner Signer Title", "meaning": "the signer's job title", "maxLength": 120},
     "partnerAddress": {"label": "Partner Notice Address", "meaning": "an email or postal address for notices", "kind": "long", "maxLength": 300, "maxLines": 8},
-    "companyCompany": {"label": "Company Company Name", "meaning": "the company's full legal name", "maxLength": 120},
+    "companyCompany": {"label": "Company Name", "meaning": "the company's full legal name", "maxLength": 120},
     "companyName": {"label": "Company Signer", "meaning": "the person signing", "maxLength": 120},
     "companyTitle": {"label": "Company Signer Title", "meaning": "the signer's job title", "maxLength": 120},
     "companyAddress": {"label": "Company Notice Address", "meaning": "an email or postal address for notices", "kind": "long", "maxLength": 300, "maxLines": 8}
@@ -107,8 +108,8 @@
     {
       "id": "cloud-service-agreement",
       "parties": ["provider", "customer"],
-      "required": ["effectiveDate", "productDescription", "subscriptionPeriod", "fees", "generalCapAmount", "governingLaw", "chosenCourts", "providerCompany", "providerName", "providerAddress", "customerCompany", "customerName", "customerAddress"],
-      "optional": ["orderDate", "nonRenewalNoticeDate", "technicalSupport", "providerCoveredClaim", "customerCoveredClaim", "dpa", "providerTitle", "customerTitle"],
+      "required": ["effectiveDate", "productDescription", "subscriptionPeriod", "orderDate", "nonRenewalNoticeDate", "fees", "generalCapAmount", "governingLaw", "chosenCourts", "providerCompany", "providerName", "providerAddress", "customerCompany", "customerName", "customerAddress"],
+      "optional": ["technicalSupport", "providerCoveredClaim", "customerCoveredClaim", "dpa", "providerTitle", "customerTitle"],
       "overrides": {"productDescription": {"label": "Cloud Service"}}
     },
     {
@@ -120,8 +121,8 @@
     {
       "id": "data-processing-agreement",
       "parties": ["provider", "customer"],
-      "required": ["agreement", "personalData", "dataSubjects", "processingPurpose", "processingDuration", "providerCompany", "providerName", "providerAddress", "customerCompany", "customerName", "customerAddress"],
-      "optional": ["transferFrequency", "specialCategoryData", "specialCategorySafeguards", "approvedSubprocessors", "governingMemberState", "securityPolicy", "securityContact", "providerTitle", "customerTitle"]
+      "required": ["agreement", "personalData", "dataSubjects", "processingPurpose", "processingDuration", "securityContact", "providerCompany", "providerName", "providerAddress", "customerCompany", "customerName", "customerAddress"],
+      "optional": ["transferFrequency", "specialCategoryData", "specialCategorySafeguards", "approvedSubprocessors", "governingMemberState", "securityPolicy", "providerTitle", "customerTitle"]
     },
     {
       "id": "design-partner-agreement",
@@ -132,8 +133,8 @@
     {
       "id": "professional-services-agreement",
       "parties": ["provider", "customer"],
-      "required": ["effectiveDate", "servicesDescription", "fees", "paymentPeriod", "generalCapAmount", "governingLaw", "chosenCourts", "providerCompany", "providerName", "providerAddress", "customerCompany", "customerName", "customerAddress"],
-      "optional": ["deliverables", "timeOfAssignment", "rejectionPeriod", "resubmissionPeriod", "sowTerm", "customerObligations", "customerPolicies", "securityPolicy", "insuranceMinimums", "additionalWarranties", "increasedClaims", "increasedCapAmount", "unlimitedClaims", "providerCoveredClaim", "customerCoveredClaim", "dpa", "providerTitle", "customerTitle"]
+      "required": ["effectiveDate", "servicesDescription", "sowTerm", "fees", "paymentPeriod", "generalCapAmount", "governingLaw", "chosenCourts", "providerCompany", "providerName", "providerAddress", "customerCompany", "customerName", "customerAddress"],
+      "optional": ["deliverables", "timeOfAssignment", "rejectionPeriod", "resubmissionPeriod", "customerObligations", "customerPolicies", "securityPolicy", "insuranceMinimums", "additionalWarranties", "increasedClaims", "increasedCapAmount", "unlimitedClaims", "providerCoveredClaim", "customerCoveredClaim", "dpa", "providerTitle", "customerTitle"]
     },
     {
       "id": "partnership-agreement",
@@ -151,9 +152,9 @@
     {
       "id": "software-license-agreement",
       "parties": ["provider", "customer"],
-      "required": ["effectiveDate", "productDescription", "subscriptionPeriod", "fees", "generalCapAmount", "governingLaw", "chosenCourts", "providerCompany", "providerName", "providerAddress", "customerCompany", "customerName", "customerAddress"],
-      "optional": ["orderDate", "nonRenewalNoticeDate", "permittedUses", "licenseLimits", "paymentProcess", "servicesDescription", "warrantyPeriod", "deletionProcedure", "additionalWarranties", "increasedClaims", "increasedCapAmount", "unlimitedClaims", "providerCoveredClaim", "customerCoveredClaim", "providerTitle", "customerTitle"],
-      "overrides": {"productDescription": {"label": "Software"}, "servicesDescription": {"meaning": "support and maintenance the provider gives"}}
+      "required": ["effectiveDate", "productDescription", "subscriptionPeriod", "orderDate", "nonRenewalNoticeDate", "permittedUses", "fees", "generalCapAmount", "governingLaw", "chosenCourts", "providerCompany", "providerName", "providerAddress", "customerCompany", "customerName", "customerAddress"],
+      "optional": ["licenseLimits", "paymentProcess", "supportServices", "warrantyPeriod", "deletionProcedure", "additionalWarranties", "increasedClaims", "increasedCapAmount", "unlimitedClaims", "providerCoveredClaim", "customerCoveredClaim", "providerTitle", "customerTitle"],
+      "overrides": {"productDescription": {"label": "Software"}}
     },
     {
       "id": "pilot-agreement",

@@ -1,5 +1,5 @@
 /** The rules for a value, and for a complete document. */
-import { type DocumentType, documentValues, type Field, type Values } from "./library";
+import type { DocumentType, Field, Values } from "./library";
 
 export const DISTRICT_OF_COLUMBIA = "District of Columbia";
 
@@ -43,10 +43,10 @@ function isCalendarDate(value: string): boolean {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
-/** Return a message if a value isn't allowed in a field. */
+/** Return a message if a value isn't allowed in a field. A blank value always is. */
 export function validateValue(field: Field, value: string): string | undefined {
   const text = cleanText(value);
-  if (!text) return field.required ? "This detail is required." : undefined;
+  if (!text) return undefined;
 
   const unsupported = text.match(UNSUPPORTED);
   if (unsupported) {
@@ -64,7 +64,7 @@ export function validateValue(field: Field, value: string): string | undefined {
     case "term":
       return text === field.openEnded || /^[1-9]\d?$/.test(text)
         ? undefined
-        : "Enter a whole number of years from 1 to 99.";
+        : `Enter a whole number of years from 1 to 99, or “${field.openEnded}” for no time limit.`;
   }
   const long = field.kind === "long";
   const maxLength = field.maxLength ?? (long ? MAX_LONG_LENGTH : MAX_LENGTH);
@@ -76,10 +76,27 @@ export function validateValue(field: Field, value: string): string | undefined {
   }
 }
 
-/** Return the ids of the fields that stop a document from being complete. */
-export function incompleteFields(document: DocumentType, values: Values): string[] {
+/**
+ * The value of every field in a document, using its default if nothing was entered.
+ * A value kept from another document is left out if this one doesn't allow it.
+ */
+export function documentValues({ fields }: DocumentType, values: Values): Values {
+  return Object.fromEntries(
+    Object.entries(fields).map(([id, field]) => {
+      const value = cleanText(values[id] ?? field.default ?? "");
+      return [id, validateValue(field, value) ? "" : value];
+    }),
+  );
+}
+
+export function isRequired(field: Field, current: Values): boolean {
+  return field.required || Boolean(field.requiredWith && current[field.requiredWith]);
+}
+
+/** Return the ids of the required fields that are still blank. */
+export function missingFields(document: DocumentType, values: Values): string[] {
   const current = documentValues(document, values);
-  return Object.keys(document.fields).filter((id) =>
-    validateValue(document.fields[id], current[id]),
+  return Object.keys(current).filter(
+    (id) => !current[id] && isRequired(document.fields[id], current),
   );
 }

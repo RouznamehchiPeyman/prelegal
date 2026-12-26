@@ -115,6 +115,12 @@ describe.each(Object.values(library))("the standard terms of the $name", (docume
     expect(textOf(standardTerms)).not.toMatch(/<|>|\*\*/);
   });
 
+  it("highlight the terms that the cover page explains", () => {
+    const terms = standardTerms.flatMap(blockRuns).filter((run) => run.term);
+    const spans = document.standardTerms.match(/class="[a-z]+_link"/g) ?? [];
+    expect(terms).toHaveLength(spans.length);
+  });
+
   it("contain every clause they refer to", () => {
     const numbers = new Set<string>();
     let parent = "";
