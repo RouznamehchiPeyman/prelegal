@@ -1,6 +1,6 @@
 # Prelegal frontend
 
-A Next.js prototype that creates a Mutual NDA. The user fills in a form, sees the completed agreement beside it, and downloads it as a PDF. Everything runs in the browser: nothing entered is sent to a server or saved.
+A Next.js app that creates a Mutual NDA. It is built as static files, which the FastAPI backend serves. The user fills in a form, sees the completed agreement beside it, and downloads it as a PDF. Everything runs in the browser: nothing entered is sent to a server or saved.
 
 ## Run it
 
@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. Building needs internet access to fetch the interface font.
+Then open http://localhost:3000. This runs the frontend only, without the backend. Building needs internet access to fetch the interface font.
 
 ## Check it
 
@@ -20,7 +20,7 @@ npx playwright install chromium  # once
 npm run test:e2e
 ```
 
-`test:e2e` builds the app and runs it on port 3100.
+`test:e2e` needs [uv](https://docs.astral.sh/uv/). It builds the app and serves it through the backend on port 3100. To test an app that is already running, such as the container, set `E2E_BASE_URL`, for example `E2E_BASE_URL=http://localhost:8000`.
 
 ## How it works
 
