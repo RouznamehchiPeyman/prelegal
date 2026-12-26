@@ -61,16 +61,17 @@ Backend available at http://localhost:8000 (set `PRELEGAL_PORT` to use another p
 
 Built:
 - Template dataset (PL-2): 12 Common Paper templates in `templates/`, indexed by `catalog.json`.
-- Mutual NDA creator (PL-3): live preview, validation and PDF download, all in the browser. The templates are read at build time.
+- Document creator (PL-3): live preview, validation and PDF download, all in the browser. The templates are read at build time.
 - V1 foundation (PL-4): one Docker container, started and stopped by the scripts in `scripts/`. FastAPI serves the static frontend and `/api/health`, with API docs at `/api/docs`. SQLite is recreated at every start with an empty `users` table (`email`, `password_hash`), which only the health check uses.
-- AI chat for the Mutual NDA (PL-5), which replaced the form. `POST /api/chat` gets the conversation and current fields, and returns a reply, field `updates` (null means no change) and a `clear` list. The browser validates each value with `validateForm` before using it. Nothing is saved on the server.
-  - Backend: `llm.py` (LiteLLM call), `documents/nda.py` (fields and prompt), `routers/chat.py`. Field names must match `NdaForm` in `frontend/src/lib/form.ts`.
-  - Frontend: `hooks/useChat.ts` and `components/ChatPanel.tsx` (any document), `lib/nda-chat.ts` (NDA only).
+- AI chat (PL-5), which replaced the form. `POST /api/chat` gets the conversation, the chosen document and its current fields. It returns the `document` (null means no change), field `updates`, a `clear` list and a reply. The browser validates each value before using it. Nothing is saved on the server.
+- All 11 documents (PL-6), chosen in the chat. The Mutual NDA and its cover page count as one. The AI offers the closest document if the user wants an unsupported one.
+  - `documents.json` lists every field, and which ones each document requires. The backend and frontend both read it, so a new field or document is added there. Documents share field ids, so values carry over when the user switches.
+  - Backend: `llm.py` (LiteLLM call), `documents/` (library, prompt and answer schema), `routers/chat.py`.
+  - Frontend, in `lib/`: `templates.ts` (loads the library), `validate.ts`, `turn.ts` (applies answers, and adds a question if the AI didn't ask for something missing), `markdown.ts` (parses templates), `nda-cover.ts` (the NDA's own cover page), `cover-page.ts` (a generated one for the rest).
 - The color scheme above, on the whole page.
 
 Not built yet:
 - Sign up and sign in.
-- Choosing or creating any document other than the Mutual NDA.
 
 Tests, from the project root:
 
@@ -78,5 +79,5 @@ Tests, from the project root:
 (cd backend && uv run pytest)
 (cd frontend && npm test)
 (cd frontend && npm run test:e2e)    # Playwright: builds the app, serves it via the backend
-uv run --no-project python -m unittest discover tests    # templates match the catalog
+uv run --no-project python -m unittest discover tests    # templates and documents.json match the catalog
 ```

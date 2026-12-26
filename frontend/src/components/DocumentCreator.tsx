@@ -3,11 +3,19 @@
 import { useMemo, useState } from "react";
 import { useChat } from "@/hooks/useChat";
 import { type Message, postChat, todayIso } from "@/lib/chat";
-import { buildDocument, documentFilename, type NdaTemplates } from "@/lib/document";
-import { EMPTY_FORM, type NdaForm, validateForm } from "@/lib/form";
-import { applyTurn, describeTurn, GREETING, type NdaTurn } from "@/lib/nda-chat";
+import { buildDocument, documentFilename } from "@/lib/document";
+import { documentValues, type Library } from "@/lib/library";
+import {
+  applyTurn,
+  describeTurn,
+  type Draft,
+  EMPTY_DRAFT,
+  GREETING,
+  type Turn,
+} from "@/lib/turn";
+import { incompleteFields } from "@/lib/validate";
 import { ChatPanel } from "./ChatPanel";
-import { NdaPreview } from "./NdaPreview";
+import { DocumentPreview } from "./DocumentPreview";
 
 type DownloadState = "idle" | "working" | "failed";
 
@@ -24,31 +32,36 @@ function saveFile(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-export function NdaCreator({ templates }: { templates: NdaTemplates }) {
-  const [form, setForm] = useState<NdaForm>(EMPTY_FORM);
+export function DocumentCreator({ library }: { library: Library }) {
+  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [download, setDownload] = useState<DownloadState>("idle");
   const chat = useChat(GREETING, exchange);
 
-  const nda = useMemo(() => buildDocument(templates, form), [templates, form]);
-  const missing = Object.keys(validateForm(form)).length;
+  const type = draft.documentId ? library[draft.documentId] : undefined;
+  const legalDocument = useMemo(
+    () => type && buildDocument(type, draft.values),
+    [type, draft.values],
+  );
+  const missing = type && incompleteFields(type, draft.values).length;
 
   async function exchange(history: Message[]): Promise<string> {
-    const turn = await postChat<NdaTurn>({
+    const turn = await postChat<Turn>({
       today: todayIso(),
-      fields: form,
+      document: draft.documentId,
+      fields: type ? documentValues(type, draft.values) : {},
       messages: history.slice(-MAX_MESSAGES),
     });
-    const result = applyTurn(form, turn);
-    setForm(result.form);
-    return describeTurn(turn.reply, result.rejected);
+    const result = applyTurn(library, draft, turn);
+    setDraft(result.draft);
+    return describeTurn(library, turn.reply, result);
   }
 
   async function handleDownload() {
     setDownload("working");
     try {
       // The PDF library is large, so load it only when it's needed.
-      const { createPdf } = await import("./NdaPdf");
-      saveFile(await createPdf(nda), documentFilename(form));
+      const { createPdf } = await import("./DocumentPdf");
+      saveFile(await createPdf(legalDocument!), documentFilename(type!, draft.values));
       setDownload("idle");
     } catch (error) {
       console.error("PDF creation failed", error);
@@ -59,20 +72,22 @@ export function NdaCreator({ templates }: { templates: NdaTemplates }) {
   const status =
     download === "failed"
       ? "The PDF couldn't be created. Check your connection and try again."
-      : missing
-        ? `${missing} ${missing === 1 ? "detail" : "details"} left to complete`
-        : "Ready to download and sign";
+      : missing === undefined
+        ? "No document chosen yet"
+        : missing
+          ? `${missing} ${missing === 1 ? "detail" : "details"} left to complete`
+          : "Ready to download and sign";
 
   return (
     <main className="workspace">
       <div className="details">
         <header>
           <p className="brand">Prelegal</p>
-          <h1>Create a Mutual NDA</h1>
+          <h1>{type?.name ?? "Create a legal document"}</h1>
           <p className="small-print">
             Your messages and the details in the document are sent to OpenAI to write the
             replies. Prelegal doesn&apos;t save them. It is a prototype and doesn&apos;t give
-            legal advice: have a lawyer review the NDA before you sign it.
+            legal advice: have a lawyer review the document before you sign it.
           </p>
         </header>
 
@@ -86,14 +101,14 @@ export function NdaCreator({ templates }: { templates: NdaTemplates }) {
             type="button"
             className="primary"
             onClick={handleDownload}
-            disabled={missing > 0 || chat.busy || download === "working"}
+            disabled={missing !== 0 || chat.busy || download === "working"}
           >
             {download === "working" ? "Creating PDF…" : "Download PDF"}
           </button>
         </div>
       </div>
 
-      <NdaPreview nda={nda} />
+      <DocumentPreview document={legalDocument} />
     </main>
   );
 }

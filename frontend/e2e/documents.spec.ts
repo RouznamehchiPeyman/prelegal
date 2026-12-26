@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 
+const NDA = "mutual-nda";
 const DETAILS = {
   effectiveDate: "2026-12-24",
   governingLaw: "Delaware",
@@ -13,12 +14,27 @@ const DETAILS = {
   party2Address: "legal@harbor.example",
 };
 
+interface FakeTurn {
+  document?: string;
+  updates?: Record<string, string>;
+  clear?: string[];
+  reply?: string;
+}
+
+interface ChatRequest {
+  document: string | null;
+  fields: Record<string, string>;
+  messages: { content: string }[];
+}
+
 /** Answer each chat request with the next fake turn, and return the requests made. */
-async function fakeAi(page: Page, ...turns: object[]) {
-  const requests: { fields: Record<string, string>; messages: { content: string }[] }[] = [];
+async function fakeAi(page: Page, ...turns: FakeTurn[]) {
+  const requests: ChatRequest[] = [];
   await page.route("**/api/chat", (route) => {
     requests.push(route.request().postDataJSON());
-    return route.fulfill({ json: { reply: "OK", updates: {}, clear: [], ...turns.shift() } });
+    const { document = null, updates = {}, clear = [], reply = "OK" } = turns.shift() ?? {};
+    const list = Object.entries(updates).map(([field, value]) => ({ field, value }));
+    return route.fulfill({ json: { document, updates: list, clear, reply } });
   });
   return requests;
 }
@@ -28,22 +44,23 @@ async function say(page: Page, text: string) {
   await page.getByLabel("Your message").press("Enter");
 }
 
-const preview = (page: Page) => page.getByRole("region", { name: "NDA preview" });
+const preview = (page: Page) => page.getByRole("region", { name: "Document preview" });
 const conversation = (page: Page) => page.getByRole("log", { name: "Conversation" });
 
 test("chat to fill in, correct and download a Mutual NDA", async ({ page }) => {
   const requests = await fakeAi(
     page,
-    { reply: "Who signs for them?", updates: DETAILS },
+    { document: NDA, reply: "Is one year OK?", updates: DETAILS },
     { reply: "Changed to Texas.", updates: { governingLaw: "Texas" } },
   );
   await page.goto("/");
   const downloadButton = page.getByRole("button", { name: "Download PDF" });
-  await expect(preview(page).getByText("[Effective date]")).toBeVisible();
+  await expect(preview(page).getByText("Your document will appear here")).toBeVisible();
+  await expect(page.getByText("No document chosen yet")).toBeVisible();
   await expect(downloadButton).toBeDisabled();
 
   await say(page, "Northwind and Harbor");
-  await expect(conversation(page).getByText("Who signs for them?")).toBeVisible();
+  await expect(conversation(page).getByText("Is one year OK?")).toBeVisible();
   await expect(preview(page).getByText("December 24, 2026")).toBeVisible();
   await expect(preview(page).getByRole("cell", { name: "Harbor Signer" })).toBeVisible();
   await expect(page.getByText("Ready to download and sign")).toBeVisible();
@@ -54,21 +71,79 @@ test("chat to fill in, correct and download a Mutual NDA", async ({ page }) => {
   expect(requests[1].messages.at(-1)?.content).toBe("Use Texas law");
 
   const [download] = await Promise.all([page.waitForEvent("download"), downloadButton.click()]);
-  expect(download.suggestedFilename()).toBe("Mutual-NDA_Northwind_Harbor.pdf");
+  expect(download.suggestedFilename()).toBe("Mutual-Non-Disclosure-Agreement_Northwind_Harbor.pdf");
   const pdf = readFileSync(await download.path());
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
 });
 
+test("switch to a document that needs a cover page, and download it", async ({ page }) => {
+  const requests = await fakeAi(
+    page,
+    { document: "cloud-service-agreement", updates: { customerCompany: "Harbor" } },
+    {
+      document: "pilot-agreement",
+      updates: {
+        effectiveDate: "2026-12-24",
+        productDescription: "A robot dashboard",
+        pilotPeriod: "60 days",
+        generalCapAmount: "$10,000",
+        governingLaw: "England",
+        chosenCourts: "London",
+        providerCompany: "Northwind",
+        providerName: "Ada Park",
+        providerAddress: "legal@northwind.example",
+        customerName: "Sam Osei",
+        customerAddress: "legal@harbor.example",
+      },
+    },
+  );
+  await page.goto("/");
+  await say(page, "Harbor will buy our software");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cloud Service Agreement");
+  await say(page, "Actually, start with a trial");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pilot Agreement");
+  expect(requests.map((request) => request.document)).toEqual([null, "cloud-service-agreement"]);
+
+  // The customer was given for the first document, and both documents have one.
+  await expect(preview(page).getByRole("row", { name: "Customer Harbor" })).toBeVisible();
+  await expect(preview(page).getByRole("row", { name: "Fees None" })).toBeVisible();
+  await expect(page.getByText("Ready to download and sign")).toBeVisible();
+
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download PDF" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("Pilot-Agreement_Northwind_Harbor.pdf");
+});
+
+test("a question is added if the AI doesn't ask for what is missing", async ({ page }) => {
+  await fakeAi(
+    page,
+    { reply: "I can't create an employment contract." },
+    { document: NDA, reply: "Saved." },
+    { reply: "Who signs?" },
+  );
+  await page.goto("/");
+  await say(page, "I need an employment contract");
+  await expect(conversation(page).getByText("Which document do you need?")).toBeVisible();
+  await say(page, "An NDA then");
+  await expect(conversation(page).getByText("What should I put for “Effective Date”?")).toBeVisible();
+  await say(page, "Not sure");
+  await expect(conversation(page).getByText("Who signs?")).toBeVisible();
+  await expect(conversation(page).getByText("What should I put")).toHaveCount(1);
+});
+
 test("a value that isn't allowed is reported and kept out of the document", async ({ page }) => {
-  await fakeAi(page, { reply: "Saved.", updates: { governingLaw: "England" } });
+  await fakeAi(page, { document: NDA, reply: "Saved.", updates: { governingLaw: "England" } });
   await page.goto("/");
   await say(page, "Use English law");
   await expect(conversation(page).getByText("Not applied. Governing law")).toBeVisible();
+  await expect(conversation(page).getByText("What should I use instead?")).toBeVisible();
   await expect(preview(page).getByText("England")).toBeHidden();
 });
 
 test("a detail can be removed", async ({ page }) => {
-  await fakeAi(page, { updates: DETAILS }, { clear: ["party1Name"] });
+  await fakeAi(page, { document: NDA, updates: DETAILS }, { clear: ["party1Name"] });
   await page.goto("/");
   await say(page, "Here are the details");
   await expect(preview(page).getByText("Ada Park")).toBeVisible();
@@ -80,7 +155,7 @@ test("a detail can be removed", async ({ page }) => {
 test("a time limit that was removed doesn't come back", async ({ page }) => {
   const requests = await fakeAi(
     page,
-    { updates: { confidentialityTerm: 3 } },
+    { document: NDA, updates: { confidentialityTerm: "3" } },
     { updates: { confidentialityTerm: "perpetual" } },
     { updates: { party2Company: "Harbor" } },
   );
@@ -106,6 +181,23 @@ test("if the AI fails, the message is kept so it can be sent again", async ({ pa
   await expect(page.getByLabel("Your message")).toHaveValue("Northwind and Harbor");
   await expect(conversation(page).getByText("Northwind and Harbor")).toBeHidden();
 });
+
+for (const [result, status] of [["answers", 200], ["fails", 502]] as const) {
+  test(`the cursor returns to the message box when the AI ${result}`, async ({ page }) => {
+    await page.route("**/api/chat", (route) =>
+      route.fulfill({
+        status,
+        json: { document: null, updates: [], clear: [], reply: "Finished?", detail: "Finished?" },
+      }),
+    );
+    await page.goto("/");
+    const box = page.getByLabel("Your message");
+    await box.fill("Hello");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByText("Finished?")).toBeVisible();
+    await expect(box).toBeFocused();
+  });
+}
 
 test("a message that is too long is reported, not shortened", async ({ page }) => {
   const requests = await fakeAi(page);

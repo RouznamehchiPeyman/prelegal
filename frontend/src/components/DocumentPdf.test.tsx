@@ -3,10 +3,14 @@ import { renderToBuffer } from "@react-pdf/renderer";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildDocument } from "@/lib/document";
-import { type NdaForm, validateForm } from "@/lib/form";
-import { loadNdaTemplates } from "@/lib/templates";
-import { COMPLETE_FORM } from "@/lib/test-form";
-import { NdaPdf, registerFonts } from "./NdaPdf";
+import type { DocumentType, Values } from "@/lib/library";
+import { loadLibrary } from "@/lib/templates";
+import { fillIn, NDA_VALUES } from "@/lib/test-values";
+import { incompleteFields } from "@/lib/validate";
+import { DocumentPdf, registerFonts } from "./DocumentPdf";
+
+const library = loadLibrary();
+const nda = library["mutual-nda"];
 
 interface PdfPage {
   text: string;
@@ -14,13 +18,13 @@ interface PdfPage {
   lowest: number;
 }
 
-async function renderPages(form: NdaForm): Promise<string[]> {
-  return (await renderPdf(form)).map((page) => page.text);
+async function renderPages(form: Values, type = nda): Promise<string[]> {
+  return (await renderPdf(form, type)).map((page) => page.text);
 }
 
-async function renderPdf(form: NdaForm): Promise<PdfPage[]> {
-  const nda = buildDocument(loadNdaTemplates(), form);
-  const data = new Uint8Array(await renderToBuffer(<NdaPdf nda={nda} />));
+async function renderPdf(form: Values, type: DocumentType = nda): Promise<PdfPage[]> {
+  const document = buildDocument(type, form);
+  const data = new Uint8Array(await renderToBuffer(<DocumentPdf document={document} />));
   const pdf = await getDocument({ data, verbosity: 0 }).promise;
   const pages: PdfPage[] = [];
   for (let n = 1; n <= pdf.numPages; n++) {
@@ -35,11 +39,11 @@ async function renderPdf(form: NdaForm): Promise<PdfPage[]> {
   return pages;
 }
 
-describe("NdaPdf", () => {
+describe("DocumentPdf", () => {
   beforeAll(() => registerFonts(path.resolve("public/fonts")));
 
   it("fits a typical cover page on one page and numbers every page", async () => {
-    const pages = await renderPages(COMPLETE_FORM);
+    const pages = await renderPages(NDA_VALUES);
     expect(pages).toHaveLength(3);
     expect(pages[0]).toContain("Northwind Robotics, Inc.");
     expect(pages[0]).toContain("Changes made with Prelegal");
@@ -48,14 +52,14 @@ describe("NdaPdf", () => {
   });
 
   it("keeps the longest allowed signature table whole", async () => {
-    const form: NdaForm = { ...COMPLETE_FORM };
+    const form: Values = { ...NDA_VALUES };
     for (const n of [1, 2] as const) {
       form[`party${n}Name`] = "W".repeat(120);
       form[`party${n}Title`] = "W".repeat(120);
       form[`party${n}Company`] = "W".repeat(120);
       form[`party${n}Address`] = "W".repeat(300);
     }
-    expect(validateForm(form)).toEqual({});
+    expect(incompleteFields(nda, form)).toEqual([]);
 
     const pages = await renderPages(form);
     const tablePage = pages.find((text) => text.includes("PARTY 1"))!;
@@ -65,14 +69,14 @@ describe("NdaPdf", () => {
 
   it("splits a signature table taller than a page without losing any of it", async () => {
     const wide = (length: number) => "WWWWWWWWW ".repeat(length / 10).trim();
-    const form: NdaForm = {
-      ...COMPLETE_FORM,
+    const form: Values = {
+      ...NDA_VALUES,
       party1Name: wide(120),
       party1Title: wide(120),
       party1Company: wide(120),
       party1Address: wide(300),
     };
-    expect(validateForm(form)).toEqual({});
+    expect(incompleteFields(nda, form)).toEqual([]);
 
     const pages = await renderPdf(form);
     const text = pages.map((page) => page.text).join("");
@@ -85,7 +89,7 @@ describe("NdaPdf", () => {
 
   it("moves a signature table that fits on a page to the next one whole", async () => {
     const pages = await renderPages({
-      ...COMPLETE_FORM,
+      ...NDA_VALUES,
       modifications: "No assignment.\n".repeat(12),
     });
     const tablePage = pages.find((text) => text.includes("PARTY 1"))!;
@@ -93,5 +97,39 @@ describe("NdaPdf", () => {
     for (const label of ["Signature", "Print Name", "Company", "Notice Address", "Date"]) {
       expect(tablePage).toContain(label);
     }
+  });
+
+  it.each(Object.values(library))("puts all of the $name on numbered pages", async (type) => {
+    const values = fillIn(type, { optional: true });
+    const pages = await renderPdf(values, type);
+    const plain = (text: string) => text.replace(/\s/g, "");
+    const text = plain(pages.map((page) => page.text).join(""));
+    const { coverPage, standardTerms } = buildDocument(type, values);
+    for (const block of [...coverPage, ...standardTerms]) {
+      const runs = block.type === "table" ? block.rows.flat(2) : block.runs;
+      for (const run of runs) expect(text).toContain(plain(run.text));
+    }
+    const titles = standardTerms.flatMap((block) =>
+      block.type === "clause" && block.depth === 0 && block.runs.length === 1
+        ? [block.runs[0].text]
+        : [],
+    );
+    pages.forEach((page, i) => {
+      expect(page.text).toContain(`Page ${i + 1} of ${pages.length}`);
+      expect(page.lowest).toBeGreaterThan(50);
+      for (const title of titles) expect(page.text).not.toContain(`${title}Page ${i + 1} of`);
+    });
+  });
+
+  it("fits the longest allowed answers", async () => {
+    const pilot = library["pilot-agreement"];
+    // A wide letter that the templates never use.
+    const long = "Щ\n".repeat(19) + "Щ".repeat(1000 - 38);
+    const values = { ...fillIn(pilot), productDescription: long, fees: long };
+    expect(incompleteFields(pilot, values)).toEqual([]);
+    const pages = await renderPdf(values, pilot);
+    const letters = pages.map((page) => page.text).join("").match(/Щ/g)!;
+    expect(letters).toHaveLength(2 * long.replaceAll("\n", "").length);
+    pages.forEach((page) => expect(page.lowest).toBeGreaterThan(50));
   });
 });

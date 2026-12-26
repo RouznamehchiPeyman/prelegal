@@ -5,7 +5,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
-COPY catalog.json /app/
+COPY catalog.json documents.json /app/
 COPY templates /app/templates
 COPY frontend ./
 RUN npm run build
@@ -18,6 +18,7 @@ ENV LITELLM_LOCAL_MODEL_COST_MAP=True
 WORKDIR /app/backend
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --locked --no-dev
+COPY catalog.json documents.json /app/
 COPY backend/app ./app
 COPY --from=frontend /app/frontend/out /app/frontend/out
 EXPOSE 8000

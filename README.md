@@ -7,7 +7,7 @@ A platform for drafting common legal agreement
 
 ## Run it
 
-Prelegal creates a Mutual NDA through a chat with AI and downloads it as a PDF. It needs [Docker](https://docs.docker.com/get-started/get-docker/) and an OpenAI API key, in a file named `.env` in this folder:
+Prelegal creates legal documents, such as NDAs and cloud service agreements, through a chat with AI and downloads them as PDFs. It needs [Docker](https://docs.docker.com/get-started/get-docker/) and an OpenAI API key, in a file named `.env` in this folder:
 
 ```
 OPENAI_API_KEY=your-key
@@ -37,4 +37,4 @@ The tests use a fake AI, so they cost nothing. The [frontend README](frontend/RE
 
 ## Templates
 
-The legal document templates are in [`templates/`](templates/README.md), indexed by [`catalog.json`](catalog.json). They are by [Common Paper](https://commonpaper.com) and licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([details](templates/LICENSE.txt)), not this repository's MIT license.
+The legal document templates are in [`templates/`](templates/README.md), indexed by [`catalog.json`](catalog.json). [`documents.json`](documents.json) lists the details each document needs. They are by [Common Paper](https://commonpaper.com) and licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([details](templates/LICENSE.txt)), not this repository's MIT license.
