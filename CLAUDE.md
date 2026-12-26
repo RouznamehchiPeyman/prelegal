@@ -1,11 +1,11 @@
 # Prelegal Project
 
 ## Overview
-This is a SaaS product to allow users to draft legal agreements based on templates in the templates directory. The user can carry out AI chat in order to establish what document they want and how to fill in the fields. The available documents are covered in the catalog.json file in the project root, included here:
+This is a SaaS product to allow users to draft legal agreements based on templates in the templates directory. The goal is for the user to carry out AI chat in order to establish what document they want and how to fill in the fields. The available documents are covered in the catalog.json file in the project root, included here:
 
 @catalog.json
 
-Current state: the V1 foundation is in place (PL-4). A FastAPI backend serves the static frontend from one Docker container, with a health check at `/api/health` and a temporary SQLite database holding an empty `users` table. The only product feature is the Mutual NDA creator (PL-3): there is no sign up, sign in or AI chat yet.
+See [Implementation status](#implementation-status) for what is built so far.
 
 ## Development process
 When instructed to build a feature:
@@ -25,7 +25,7 @@ The entire project should be packaged into a Docker container.
 The backend should be in backend/ and be a uv project, using FastAPI.
 The frontend should be in frontend/
 The database should use SQLite and be created from scratch each time the Docker container is brought up, allowing for a users table with sign up and sign in.
-Consider statically building the frontend and serving it via FastAPI, if that will work.
+The frontend is statically built and served via FastAPI.
 There should be scripts in scripts/ for:
 
 ```
@@ -42,7 +42,7 @@ scripts/start-windows.ps1
 scripts/stop-windows.ps1
 ```
 
-Backend available at http://localhost:8000
+Backend available at http://localhost:8000 (set `PRELEGAL_PORT` to use another port)
 
 ## Color Scheme
 - Accent Yellow: `#ecad0a`
@@ -56,3 +56,25 @@ Backend available at http://localhost:8000
 - Don't change the legal wording in `templates/`, and keep the license credit.
 - Tests must never call the real AI, because that can cost money.
 - Run `/code-review` before merging.
+
+## Implementation status
+
+Built:
+- Template dataset (PL-2): 12 Common Paper templates in `templates/`, indexed by `catalog.json`.
+- Mutual NDA creator (PL-3): a Next.js form with validation, live preview and PDF download. It runs entirely in the browser: nothing entered is sent to the backend or saved. The templates are read at build time.
+- V1 foundation (PL-4): one Docker container, started and stopped by the scripts in `scripts/`. FastAPI serves the static frontend and `/api/health`, with API docs at `/api/docs`. SQLite is recreated at every start with an empty `users` table (`email`, `password_hash`), which only the health check uses.
+
+Not built yet:
+- Sign up and sign in.
+- AI chat. LiteLLM isn't installed, and `compose.yaml` doesn't pass `OPENAI_API_KEY` to the container.
+- Creating any document other than the Mutual NDA.
+- The color scheme above. The frontend uses its own colors, in `frontend/src/app/globals.css`.
+
+Tests, from the project root:
+
+```
+(cd backend && uv run pytest)
+(cd frontend && npm test)
+(cd frontend && npm run test:e2e)    # Playwright: builds the app, serves it via the backend
+uv run --no-project python -m unittest discover tests    # templates match the catalog
+```
