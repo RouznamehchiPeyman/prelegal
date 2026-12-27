@@ -5,6 +5,9 @@ import { type Block, parseBlocks } from "./markdown";
 import { buildNdaCoverPage } from "./nda-cover";
 import { cleanText, documentValues } from "./validate";
 
+export const DISCLAIMER =
+  "Prelegal documents are drafts and are subject to legal review. Have a lawyer check them before you use or sign them.";
+
 export interface LegalDocument {
   title: string;
   coverPage: Block[];

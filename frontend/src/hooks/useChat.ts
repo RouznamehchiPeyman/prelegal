@@ -2,10 +2,8 @@ import { useState } from "react";
 import type { Message } from "@/lib/chat";
 
 /** Keeps a conversation. `exchange` gets the history and returns the reply to show. */
-export function useChat(greeting: string, exchange: (history: Message[]) => Promise<string>) {
-  const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", content: greeting },
-  ]);
+export function useChat(initial: Message[], exchange: (history: Message[]) => Promise<string>) {
+  const [messages, setMessages] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 

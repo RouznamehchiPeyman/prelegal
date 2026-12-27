@@ -32,7 +32,7 @@ class AssistantMessage(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    """The conversation and the document so far. The server stores neither."""
+    """The conversation and the document so far."""
 
     today: date
     document: DocumentId | None

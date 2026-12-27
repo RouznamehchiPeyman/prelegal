@@ -1,6 +1,6 @@
-import { DocumentCreator } from "@/components/DocumentCreator";
+import { DocumentList } from "@/components/DocumentList";
 import { loadLibrary } from "@/lib/templates";
 
 export default function Home() {
-  return <DocumentCreator library={loadLibrary()} />;
+  return <DocumentList library={loadLibrary()} />;
 }

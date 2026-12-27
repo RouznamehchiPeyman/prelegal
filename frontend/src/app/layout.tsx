@@ -5,7 +5,7 @@ import "./globals.css";
 const franklin = Libre_Franklin({ variable: "--font-ui", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Create a legal document | Prelegal",
+  title: "My documents | Prelegal",
   description: "Create a legal document by chatting with AI, and download it as a PDF.",
 };
 

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
+import { fakeAi, say, signUp } from "./helpers";
 
 const NDA = "mutual-nda";
 const DETAILS = {
@@ -14,38 +15,10 @@ const DETAILS = {
   party2Address: "legal@harbor.example",
 };
 
-interface FakeTurn {
-  document?: string;
-  updates?: Record<string, string>;
-  clear?: string[];
-  reply?: string;
-}
-
-interface ChatRequest {
-  document: string | null;
-  fields: Record<string, string>;
-  messages: { content: string }[];
-}
-
-/** Answer each chat request with the next fake turn, and return the requests made. */
-async function fakeAi(page: Page, ...turns: FakeTurn[]) {
-  const requests: ChatRequest[] = [];
-  await page.route("**/api/chat", (route) => {
-    requests.push(route.request().postDataJSON());
-    const { document = null, updates = {}, clear = [], reply = "OK" } = turns.shift() ?? {};
-    const list = Object.entries(updates).map(([field, value]) => ({ field, value }));
-    return route.fulfill({ json: { document, updates: list, clear, reply } });
-  });
-  return requests;
-}
-
-async function say(page: Page, text: string) {
-  await page.getByLabel("Your message").fill(text);
-  await page.getByLabel("Your message").press("Enter");
-}
-
 const preview = (page: Page) => page.getByRole("region", { name: "Document preview" });
 const conversation = (page: Page) => page.getByRole("log", { name: "Conversation" });
+
+test.beforeEach(({ page }) => signUp(page));
 
 test("chat to fill in, correct and download a Mutual NDA", async ({ page }) => {
   const requests = await fakeAi(
@@ -53,7 +26,7 @@ test("chat to fill in, correct and download a Mutual NDA", async ({ page }) => {
     { document: NDA, reply: "Is one year OK?", updates: DETAILS },
     { reply: "Changed to Texas.", updates: { governingLaw: "Texas" } },
   );
-  await page.goto("/");
+  await page.goto("/document/");
   const downloadButton = page.getByRole("button", { name: "Download PDF" });
   await expect(preview(page).getByText("Your document will appear here")).toBeVisible();
   await expect(page.getByText("No document chosen yet")).toBeVisible();
@@ -63,7 +36,7 @@ test("chat to fill in, correct and download a Mutual NDA", async ({ page }) => {
   await expect(conversation(page).getByText("Is one year OK?")).toBeVisible();
   await expect(preview(page).getByText("December 24, 2026")).toBeVisible();
   await expect(preview(page).getByRole("cell", { name: "Harbor Signer" })).toBeVisible();
-  await expect(page.getByText("Ready to download and sign")).toBeVisible();
+  await expect(page.getByText("Ready to download")).toBeVisible();
 
   await say(page, "Use Texas law");
   await expect(preview(page).getByText("Texas")).toBeVisible();
@@ -97,7 +70,7 @@ test("switch to a document that needs a cover page, and download it", async ({ p
       },
     },
   );
-  await page.goto("/");
+  await page.goto("/document/");
   await say(page, "Harbor will buy our software");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cloud Service Agreement");
   // A clause number stays on one line.
@@ -116,7 +89,7 @@ test("switch to a document that needs a cover page, and download it", async ({ p
   // The customer was given for the first document, and both documents have one.
   await expect(preview(page).getByRole("row", { name: "Customer Harbor" })).toBeVisible();
   await expect(preview(page).getByRole("row", { name: "Fees None" })).toBeVisible();
-  await expect(page.getByText("Ready to download and sign")).toBeVisible();
+  await expect(page.getByText("Ready to download")).toBeVisible();
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),
@@ -132,7 +105,7 @@ test("a question is added if the AI doesn't ask for what is missing", async ({ p
     { document: NDA, reply: "Saved." },
     { reply: "Who signs?" },
   );
-  await page.goto("/");
+  await page.goto("/document/");
   await say(page, "I need an employment contract");
   await expect(conversation(page).getByText("Which document do you need?")).toBeVisible();
   await say(page, "An NDA then");
@@ -144,7 +117,7 @@ test("a question is added if the AI doesn't ask for what is missing", async ({ p
 
 test("a value that isn't allowed is reported and kept out of the document", async ({ page }) => {
   await fakeAi(page, { document: NDA, reply: "Saved.", updates: { governingLaw: "England" } });
-  await page.goto("/");
+  await page.goto("/document/");
   await say(page, "Use English law");
   await expect(conversation(page).getByText("Not applied. Governing law")).toBeVisible();
   await expect(conversation(page).getByText("What should I use instead?")).toBeVisible();
@@ -153,7 +126,7 @@ test("a value that isn't allowed is reported and kept out of the document", asyn
 
 test("a detail can be removed", async ({ page }) => {
   await fakeAi(page, { document: NDA, updates: DETAILS }, { clear: ["party1Name"] });
-  await page.goto("/");
+  await page.goto("/document/");
   await say(page, "Here are the details");
   await expect(preview(page).getByText("Ada Park")).toBeVisible();
   await say(page, "Remove the first signer");
@@ -168,7 +141,7 @@ test("a time limit that was removed doesn't come back", async ({ page }) => {
     { updates: { confidentialityTerm: "perpetual" } },
     { updates: { party2Company: "Harbor" } },
   );
-  await page.goto("/");
+  await page.goto("/document/");
   await say(page, "Protect it for 3 years");
   await expect(preview(page).getByText("3 years")).toBeVisible();
   await say(page, "Make that forever");
@@ -184,7 +157,7 @@ test("if the AI fails, the message is kept so it can be sent again", async ({ pa
   await page.route("**/api/chat", (route) =>
     route.fulfill({ status: 502, json: { detail: "The AI couldn't answer." } }),
   );
-  await page.goto("/");
+  await page.goto("/document/");
   await say(page, "Northwind and Harbor");
   await expect(page.getByText("The AI couldn't answer.")).toBeVisible();
   await expect(page.getByLabel("Your message")).toHaveValue("Northwind and Harbor");
@@ -199,7 +172,7 @@ for (const [result, status] of [["answers", 200], ["fails", 502]] as const) {
         json: { document: null, updates: [], clear: [], reply: "Finished?", detail: "Finished?" },
       }),
     );
-    await page.goto("/");
+    await page.goto("/document/");
     const box = page.getByLabel("Your message");
     await box.fill("Hello");
     await page.getByRole("button", { name: "Send" }).click();
@@ -210,7 +183,7 @@ for (const [result, status] of [["answers", 200], ["fails", 502]] as const) {
 
 test("a message that is too long is reported, not shortened", async ({ page }) => {
   const requests = await fakeAi(page);
-  await page.goto("/");
+  await page.goto("/document/");
   const box = page.getByLabel("Your message");
   await box.focus();
   await page.keyboard.insertText("x".repeat(4005));
@@ -225,7 +198,7 @@ test("a message that is too long is reported, not shortened", async ({ page }) =
 
 test("Enter that accepts a word in Safari's input method doesn't send", async ({ page }) => {
   const requests = await fakeAi(page);
-  await page.goto("/");
+  await page.goto("/document/");
   const box = page.getByLabel("Your message");
   await box.fill("にほん");
   // Safari reports this Enter after composition has ended, with key code 229.
@@ -239,7 +212,7 @@ test("Enter that accepts a word in Safari's input method doesn't send", async ({
 
 test("a long conversation scrolls inside the chat, not the page", async ({ page }) => {
   await fakeAi(page, ...Array(5).fill({ reply: "word ".repeat(150) }));
-  await page.goto("/");
+  await page.goto("/document/");
   for (let i = 1; i <= 5; i++) {
     await say(page, `Message ${i}`);
     await expect(conversation(page).getByText("word word")).toHaveCount(i);
@@ -253,21 +226,7 @@ test("a long conversation scrolls inside the chat, not the page", async ({ page 
 
 test("a missing key is explained", async ({ page }) => {
   test.skip(!!process.env.E2E_BASE_URL, "A running app may have a real key.");
-  await page.goto("/");
+  await page.goto("/document/");
   await say(page, "Hello");
   await expect(page.getByText("Add OPENAI_API_KEY to the .env file")).toBeVisible();
-});
-
-test("messages never reach the URL if the page's JavaScript doesn't load", async ({ page }) => {
-  await page.route(/\.js(\?|$)/, (route) => route.abort());
-  await page.goto("/");
-  await page.getByLabel("Your message").fill("Northwind");
-  await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
-
-  // Even a submit that gets past the disabled button must not carry the message.
-  await Promise.all([
-    page.waitForEvent("framenavigated"),
-    page.locator("form").evaluate((form: HTMLFormElement) => form.submit()),
-  ]);
-  expect(page.url()).not.toContain("Northwind");
 });

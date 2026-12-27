@@ -2,7 +2,7 @@ import path from "node:path";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { beforeAll, describe, expect, it } from "vitest";
-import { buildDocument } from "@/lib/document";
+import { buildDocument, DISCLAIMER } from "@/lib/document";
 import type { DocumentType, Values } from "@/lib/library";
 import { loadLibrary } from "@/lib/templates";
 import { fillIn, NDA_VALUES } from "@/lib/test-values";
@@ -48,7 +48,7 @@ describe("DocumentPdf", () => {
     expect(pages[0]).toContain("Northwind Robotics, Inc.");
     expect(pages[0]).toContain("Changes made with Prelegal");
     expect(pages[1]).toMatch(/^Standard Terms/);
-    pages.forEach((text, i) => expect(text).toContain(`Page ${i + 1} of 3`));
+    pages.forEach((text, i) => expect(text).toContain(`Page ${i + 1} of 3${DISCLAIMER}`));
   });
 
   it("keeps the longest allowed signature table whole", async () => {

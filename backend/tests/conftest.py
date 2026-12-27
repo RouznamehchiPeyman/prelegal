@@ -13,6 +13,8 @@ from fastapi.testclient import TestClient
 from app.config import Settings
 from app.main import create_app
 
+PASSWORD = "correct horse"
+
 
 @pytest.fixture(autouse=True)
 def fake_completion(monkeypatch):
@@ -35,6 +37,35 @@ def settings(tmp_path):
 
 
 @pytest.fixture
-def client(settings):
-    with TestClient(create_app(settings)) as client:
+def app(settings):
+    return create_app(settings)
+
+
+@pytest.fixture
+def client(app):
+    """A browser that isn't signed in."""
+    with TestClient(app) as client:
         yield client
+
+
+@pytest.fixture
+def sign_up(app, client):
+    """Return a function that opens another browser, signed in to a new account."""
+
+    def sign_up(email):
+        browser = TestClient(app)
+        response = browser.post("/api/auth/signup", json={"email": email, "password": PASSWORD})
+        assert response.status_code == 201
+        return browser
+
+    return sign_up
+
+
+@pytest.fixture
+def ada(sign_up):
+    return sign_up("ada@example.com")
+
+
+@pytest.fixture
+def bob(sign_up):
+    return sign_up("bob@example.com")

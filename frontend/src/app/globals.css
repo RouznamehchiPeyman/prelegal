@@ -49,15 +49,211 @@ textarea {
   outline-offset: 2px;
 }
 
+a {
+  color: inherit;
+}
+
 /* Layout */
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.top-bar {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex: none;
+  gap: 0.5rem 1.5rem;
+  padding: 0.75rem 2rem;
+}
+
+.top-bar .brand {
+  font-size: 1.25rem;
+  text-decoration: none;
+}
+
+.top-bar nav {
+  flex: 1;
+}
+
+.top-bar nav a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.top-bar nav a:hover {
+  text-decoration: underline;
+}
+
+.account {
+  color: var(--gray);
+  font-size: 0.875rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top-bar button {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+  flex: none;
+  font-weight: 600;
+  padding: 0.35rem 0.85rem;
+}
+
+.top-bar button:hover {
+  background: var(--tint);
+}
+
+.link {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.disclaimer {
+  background: #fdf6e1;
+  border-left: 4px solid var(--yellow);
+  font-size: 0.875rem;
+  padding: 0.6rem 0.85rem;
+}
+
+/* Sign in and sign up: a page on the same navy desk */
+.auth {
+  align-items: center;
+  background: var(--navy);
+  display: grid;
+  justify-items: center;
+  min-height: 100dvh;
+  padding: 2rem 1rem;
+}
+
+.auth-card {
+  background: #fff;
+  border-radius: 8px;
+  display: grid;
+  gap: 0.75rem;
+  max-width: 27rem;
+  padding: clamp(1.5rem, 6vw, 2.5rem);
+  width: 100%;
+}
+
+.auth-card form {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+
+.auth-card label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.auth-card input {
+  border: 1px solid var(--gray);
+  border-radius: 4px;
+  margin-bottom: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
+  width: 100%;
+}
+
+.auth-card .primary {
+  margin-top: 0.5rem;
+}
+
+/* My documents */
+.dashboard {
+  display: grid;
+  gap: 1.5rem;
+  margin: 0 auto;
+  max-width: 60rem;
+  padding: 2.5rem 1.25rem;
+  width: 100%;
+}
+
+.dashboard-title {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.empty {
+  border: 1px dashed var(--gray);
+  border-radius: 8px;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+.document-list {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  list-style: none;
+  overflow: hidden;
+}
+
+.document-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.document-row {
+  align-items: center;
+  display: grid;
+  gap: 0.5rem 1.5rem;
+  grid-template-columns: minmax(0, 1fr) 12rem 11rem;
+  overflow-wrap: anywhere;
+  padding: 1rem 1.25rem;
+  text-decoration: none;
+}
+
+.document-row:hover {
+  background: var(--tint);
+}
+
+.document-row:focus-visible {
+  outline-offset: -3px;
+}
+
+.document-row .small-print {
+  display: block;
+}
+
+.status {
+  background: #fdf6e1;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  justify-self: start;
+  padding: 0.15rem 0.75rem;
+}
+
+.status[data-ready="true"] {
+  background: var(--tint);
+}
+
+/* Document editor */
 .workspace {
   display: grid;
+  flex: 1;
   grid-template-columns: minmax(22rem, 29rem) minmax(0, 1fr);
 }
 
 .preview {
   background: var(--navy);
   padding: 2.5rem clamp(1rem, 4vw, 4rem);
+}
+
+.preview .disclaimer {
+  margin: 0 auto 1.5rem;
+  max-width: 48rem;
 }
 
 .placeholder {
@@ -184,16 +380,24 @@ h1 {
   margin: 0;
 }
 
+.actions .small-print {
+  display: block;
+}
+
 .primary {
+  align-items: center;
   background: var(--purple);
   border: 0;
   border-radius: 4px;
   color: #fff;
   cursor: pointer;
+  display: inline-flex;
   flex: none;
   font-weight: 650;
+  justify-content: center;
   min-height: 2.75rem;
   padding: 0 1.25rem;
+  text-decoration: none;
 }
 
 .primary:hover {
@@ -341,8 +545,12 @@ h1 {
 
 /* On wide screens the chat and the document scroll separately. */
 @media (min-width: 60rem) {
-  .workspace {
+  .page:has(.workspace) {
     height: 100dvh;
+  }
+
+  .workspace {
+    min-height: 0;
   }
 
   .details,
@@ -368,5 +576,19 @@ h1 {
   .actions {
     margin: 0 -1.25rem;
     padding: 0.75rem 1.25rem;
+  }
+
+  .top-bar {
+    padding: 0.75rem 1.25rem;
+  }
+
+  .document-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 40rem) {
+  .account {
+    display: none;
   }
 }
