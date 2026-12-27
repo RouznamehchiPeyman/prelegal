@@ -1,6 +1,6 @@
-import { NdaCreator } from "@/components/NdaCreator";
-import { loadNdaTemplates } from "@/lib/templates";
+import { DocumentCreator } from "@/components/DocumentCreator";
+import { loadLibrary } from "@/lib/templates";
 
 export default function Home() {
-  return <NdaCreator templates={loadNdaTemplates()} />;
+  return <DocumentCreator library={loadLibrary()} />;
 }

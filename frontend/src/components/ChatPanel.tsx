@@ -32,6 +32,7 @@ export function ChatPanel({ messages, busy, error, send }: ReturnType<typeof use
   const excess = draft.trim().length - MAX_LENGTH;
   const problem = excess > 0 ? `Your message is ${excess} characters too long.` : error;
   const log = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
@@ -43,6 +44,8 @@ export function ChatPanel({ messages, busy, error, send }: ReturnType<typeof use
     if (!text || busy || excess > 0) return;
     setDraft("");
     if (!(await send(text))) setDraft(text);
+    // Clicking Send moves the cursor out of the box, so put it back.
+    box.current?.focus();
   }
 
   return (
@@ -68,6 +71,7 @@ export function ChatPanel({ messages, busy, error, send }: ReturnType<typeof use
         {/* There is no `name`, so the browser can never put what was typed in a URL. */}
         <textarea
           id="message"
+          ref={box}
           rows={3}
           autoComplete="off"
           readOnly={busy}

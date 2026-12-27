@@ -60,6 +60,13 @@ textarea {
   padding: 2.5rem clamp(1rem, 4vw, 4rem);
 }
 
+.placeholder {
+  color: #fff;
+  margin: 20vh auto 0;
+  max-width: 24rem;
+  text-align: center;
+}
+
 /* Chat */
 .details {
   display: flex;
@@ -248,6 +255,10 @@ h1 {
   white-space: pre-wrap;
 }
 
+.run-term {
+  background: var(--tint);
+}
+
 .run-missing {
   background: var(--yellow);
   padding: 0 0.2em;
@@ -273,7 +284,16 @@ h1 {
 }
 
 .clause {
-  grid-template-columns: 1.5rem 1fr;
+  grid-template-columns: 2.5rem 1fr;
+}
+
+/* Subclauses line up with the text of the clause above. */
+.clause[data-depth="2"] {
+  margin-left: 3.1rem;
+}
+
+.clause[data-depth="3"] {
+  margin-left: 6.2rem;
 }
 
 .box {
@@ -309,6 +329,14 @@ h1 {
 
 .sheet tbody tr:first-child > * {
   height: 3.5rem;
+}
+
+.sheet .answers tbody tr:first-child > * {
+  height: 2.25rem;
+}
+
+.answers th:first-child {
+  width: 30%;
 }
 
 /* On wide screens the chat and the document scroll separately. */

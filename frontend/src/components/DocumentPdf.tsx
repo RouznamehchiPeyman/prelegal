@@ -8,7 +8,8 @@ import {
   Text,
   View,
 } from "@react-pdf/renderer";
-import type { Block, NdaDocument, Run } from "@/lib/document";
+import type { LegalDocument } from "@/lib/document";
+import type { Block, Run } from "@/lib/markdown";
 
 const LONG_WORD = 24;
 /** Height of a US Letter page in points. */
@@ -55,7 +56,7 @@ const styles = StyleSheet.create({
   hint: { fontSize: 8.5, color: "#555555", marginBottom: 3 },
   row: { flexDirection: "row", marginBottom: 5 },
   rowText: { flex: 1 },
-  clauseNumber: { width: 20 },
+  clauseNumber: { width: 29 },
   box: { width: 9, height: 9, borderWidth: 0.8, marginTop: 2, marginRight: 7, padding: 1.5 },
   boxFill: { flex: 1, backgroundColor: "#000000" },
   table: { marginTop: 6, marginBottom: 10 },
@@ -71,7 +72,9 @@ const styles = StyleSheet.create({
   signatureRow: { minHeight: 32 },
   cell: { flex: 1, paddingVertical: 2.5, paddingHorizontal: 4, borderRightWidth: 0.6, borderBottomWidth: 0.6 },
   labelCell: { flex: 0.72 },
+  answerCell: { flex: 2 },
   bold: { fontWeight: 700 },
+  term: { backgroundColor: "#e9f5fb" },
   link: { color: "#000000" },
   // react-pdf drops this dynamic text if it has a height or is placed from the bottom.
   pageNumber: {
@@ -84,6 +87,8 @@ const styles = StyleSheet.create({
   },
 });
 
+/** Subclauses line up with the text of the clause above. */
+const CLAUSE_INDENTS = [0, 0, 29, 58];
 const HEADING_STYLES = [styles.heading1, styles.heading2, styles.heading3];
 
 function Runs({ runs }: { runs: Run[] }) {
@@ -99,7 +104,7 @@ function Runs({ runs }: { runs: Run[] }) {
       return <Text key={i} style={styles.hint}>{`\n${run.text}`}</Text>;
     }
     return (
-      <Text key={i} style={run.kind === "bold" ? styles.bold : {}}>
+      <Text key={i} style={[run.kind === "bold" ? styles.bold : {}, run.term ? styles.term : {}]}>
         {run.text}
       </Text>
     );
@@ -132,8 +137,13 @@ function PdfBlock({ block }: { block: Block }) {
       );
     case "clause":
       return (
-        <View style={styles.row} wrap={false}>
-          <Text style={styles.clauseNumber}>{block.number}.</Text>
+        <View
+          style={[styles.row, { marginLeft: CLAUSE_INDENTS[block.depth] }]}
+          wrap={false}
+          // A title without text has only one run. Keep it on the same page as its first clause.
+          minPresenceAhead={block.runs.length === 1 && block.depth < 2 ? 150 : undefined}
+        >
+          <Text style={styles.clauseNumber}>{block.number}</Text>
           <Text style={styles.rowText}>
             <Runs runs={block.runs} />
           </Text>
@@ -141,7 +151,7 @@ function PdfBlock({ block }: { block: Block }) {
       );
     case "table":
       return (
-        // Keep the table whole if it fits on a page, and otherwise split it between
+        // Keep a signature table whole if it fits on a page, and otherwise split it between
         // rows. `wrap={false}` on the table would cut off one taller than a page.
         // Instead the first row asks for the rest to follow it. react-pdf only
         // honours that if something comes before the row, hence the empty View.
@@ -151,11 +161,14 @@ function PdfBlock({ block }: { block: Block }) {
             <View
               key={r}
               wrap={false}
-              minPresenceAhead={r === 0 ? PAGE_HEIGHT : undefined}
+              minPresenceAhead={r === 0 && !block.answers ? PAGE_HEIGHT : undefined}
               style={[styles.tableRow, row[0][0]?.text === "Signature" ? styles.signatureRow : {}]}
             >
               {row.map((cell, c) => (
-                <View key={c} style={[styles.cell, c === 0 ? styles.labelCell : {}]}>
+                <View key={c} style={[
+                    styles.cell,
+                    c === 0 ? styles.labelCell : block.answers ? styles.answerCell : {},
+                  ]}>
                   <Text style={r === 0 ? styles.bold : {}}>
                     <Runs runs={cell} />
                   </Text>
@@ -168,10 +181,10 @@ function PdfBlock({ block }: { block: Block }) {
   }
 }
 
-export function NdaPdf({ nda }: { nda: NdaDocument }) {
+export function DocumentPdf({ document }: { document: LegalDocument }) {
   return (
-    <Document title="Mutual Non-Disclosure Agreement" language="en-US">
-      {[nda.coverPage, nda.standardTerms].map((blocks, section) => (
+    <Document title={document.title} language="en-US">
+      {[document.coverPage, document.standardTerms].map((blocks, section) => (
         <Page key={section} size="LETTER" style={styles.page}>
           {blocks.map((block, i) => (
             <PdfBlock key={i} block={block} />
@@ -187,7 +200,7 @@ export function NdaPdf({ nda }: { nda: NdaDocument }) {
   );
 }
 
-export function createPdf(nda: NdaDocument): Promise<Blob> {
+export function createPdf(document: LegalDocument): Promise<Blob> {
   registerFonts();
-  return pdf(<NdaPdf nda={nda} />).toBlob();
+  return pdf(<DocumentPdf document={document} />).toBlob();
 }

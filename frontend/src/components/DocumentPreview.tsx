@@ -1,5 +1,6 @@
 import { Fragment } from "react";
-import type { Block, NdaDocument, Run } from "@/lib/document";
+import type { LegalDocument } from "@/lib/document";
+import type { Block, Run } from "@/lib/markdown";
 
 function Runs({ runs }: { runs: Run[] }) {
   return runs.map((run, i) => {
@@ -10,7 +11,14 @@ function Runs({ runs }: { runs: Run[] }) {
         </a>
       );
     }
-    if (run.kind === "bold") return <strong key={i}>{run.text}</strong>;
+    if (run.kind === "bold" || run.term) {
+      const Tag = run.kind === "bold" ? "strong" : "span";
+      return (
+        <Tag key={i} className={run.term ? "run-term" : undefined}>
+          {run.text}
+        </Tag>
+      );
+    }
     if (run.kind) {
       return (
         <span key={i} className={`run-${run.kind}`}>
@@ -61,8 +69,8 @@ function PreviewBlock({ block }: { block: Block }) {
       );
     case "clause":
       return (
-        <p className="clause">
-          <span>{block.number}.</span>
+        <p className="clause" data-depth={block.depth}>
+          <span>{block.number}</span>
           <span>
             <Runs runs={block.runs} />
           </span>
@@ -71,7 +79,7 @@ function PreviewBlock({ block }: { block: Block }) {
     case "table": {
       const [header, ...rows] = block.rows;
       return (
-        <div className="table-block">
+        <div className={block.answers ? "answers" : undefined}>
           <table>
             <thead>
               <tr>
@@ -107,10 +115,13 @@ function PreviewBlock({ block }: { block: Block }) {
   }
 }
 
-export function NdaPreview({ nda }: { nda: NdaDocument }) {
+export function DocumentPreview({ document }: { document?: LegalDocument }) {
   return (
-    <section className="preview" aria-label="NDA preview">
-      {[nda.coverPage, nda.standardTerms].map((blocks, section) => (
+    <section className="preview" aria-label="Document preview">
+      {!document && (
+        <p className="placeholder">Your document will appear here once you choose one in the chat.</p>
+      )}
+      {document && [document.coverPage, document.standardTerms].map((blocks, section) => (
         <article key={section} className="sheet">
           {blocks.map((block, i) => (
             <PreviewBlock key={i} block={block} />

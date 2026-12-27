@@ -1,6 +1,6 @@
 # Prelegal frontend
 
-A Next.js app that creates a Mutual NDA. It is built as static files, which the FastAPI backend serves. The user chats with an AI, sees the agreement fill in beside the chat, and downloads it as a PDF. Each message is sent with the document's details to the backend, which passes them to OpenAI. The conversation and document are kept only in the browser tab.
+A Next.js app that creates legal documents. It is built as static files, which the FastAPI backend serves. The user chats with an AI to choose a document, sees it fill in beside the chat, and downloads it as a PDF. Each message is sent with the document's details to the backend, which passes them to OpenAI. The conversation and document are kept only in the browser tab.
 
 ## Run it
 
@@ -30,13 +30,13 @@ npm run test:e2e
 
 ## How it works
 
-- `src/lib/templates.ts` reads the NDA from `../templates` through `../catalog.json` at build time, so the whole repository must be checked out to build.
-- `src/lib/form.ts` defines the NDA's fields and their validation.
-- `src/lib/nda-chat.ts` applies the AI's answers to those fields. Values that fail validation are left out and reported in the chat.
-- `src/hooks/useChat.ts` and `src/components/ChatPanel.tsx` are the chat itself, and know nothing about NDAs.
-- `src/lib/document.ts` fills in the cover page and turns both templates into a list of blocks. The build fails if a blank it expects is missing from the template.
-- `src/components/NdaPreview.tsx` and `NdaPdf.tsx` render those same blocks as a web page and a PDF.
+- `src/lib/templates.ts` reads the documents from `../templates`, `../catalog.json` and `../documents.json` at build time, so the whole repository must be checked out to build.
+- `src/lib/validate.ts` checks values against the fields in `documents.json`.
+- `src/lib/turn.ts` applies the AI's answers. Values that fail validation are left out and reported in the chat. If something is still missing and the AI didn't ask a question, it adds one.
+- `src/hooks/useChat.ts` and `src/components/ChatPanel.tsx` are the chat itself, and know nothing about documents.
+- `src/lib/document.ts` turns a document into a list of blocks. The Mutual NDA's own cover page is filled in by `nda-cover.ts`, which fails if the template no longer has a blank it expects. `cover-page.ts` generates one for the other documents, whose templates have none.
+- `src/components/DocumentPreview.tsx` and `DocumentPdf.tsx` render those same blocks as a web page and a PDF.
 
-The cover page cites the version of the Standard Terms given in the catalog, and the Standard Terms are never changed. For the District of Columbia, where "the State of" would be wrong, the correction is added to the cover page's modifications.
+The NDA's cover page cites the version of the Standard Terms given in the catalog, and the Standard Terms are never changed. For the District of Columbia, where "the State of" would be wrong, the correction is added to the cover page's modifications.
 
 The PDF uses the [Tinos](https://github.com/googlefonts/tinos) font ([license](public/fonts/OFL.txt)), which covers Latin, Greek and Cyrillic. The validation rejects other characters because they would be missing from the PDF.

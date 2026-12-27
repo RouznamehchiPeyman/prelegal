@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { type Block, buildDocument, documentFilename, formatDate, type Run } from "./document";
-import { EMPTY_FORM, type NdaForm } from "./form";
-import { loadNdaTemplates } from "./templates";
-import { COMPLETE_FORM } from "./test-form";
+import { formatDate } from "./answer";
+import { buildDocument, documentFilename } from "./document";
+import type { Values } from "./library";
+import type { Block, Run } from "./markdown";
+import { loadLibrary } from "./templates";
+import { fillIn, NDA_VALUES } from "./test-values";
 
-const templates = loadNdaTemplates();
+const library = loadLibrary();
+const nda = library["mutual-nda"];
 
-const build = (changes: Partial<NdaForm> = {}) =>
-  buildDocument(templates, { ...COMPLETE_FORM, ...changes });
+const build = (changes: Values = {}) => buildDocument(nda, { ...NDA_VALUES, ...changes });
 const blockRuns = (block: Block): Run[] =>
   block.type === "table" ? block.rows.flat(2) : block.runs;
 const textOf = (blocks: Block[]) =>
@@ -15,7 +17,7 @@ const textOf = (blocks: Block[]) =>
 const checkedOptions = (blocks: Block[]) =>
   blocks.flatMap((b) => (b.type === "checkbox" && b.checked ? [textOf([b])] : []));
 
-describe("buildDocument", () => {
+describe("the Mutual NDA", () => {
   it("fills in every detail and leaves no template placeholders", () => {
     const text = textOf(build().coverPage);
     for (const expected of [
@@ -42,8 +44,8 @@ describe("buildDocument", () => {
   });
 
   it("marks details that are still missing", () => {
-    const nda = buildDocument(templates, EMPTY_FORM);
-    const missing = nda.coverPage.flatMap(blockRuns).filter((run) => run.kind === "missing");
+    const empty = buildDocument(nda, {});
+    const missing = empty.coverPage.flatMap(blockRuns).filter((run) => run.kind === "missing");
     expect(missing).toHaveLength(9);
   });
 
@@ -72,16 +74,6 @@ describe("buildDocument", () => {
     expect(textOf(standardTerms)).toContain("Version 1.1");
   });
 
-  it("keeps the wording of the standard terms", () => {
-    const { standardTerms } = build();
-    expect(standardTerms.filter((b) => b.type === "clause")).toHaveLength(11);
-    const plain = (s: string) => s.replace(/\s+/g, " ").trim();
-    const source = templates.standardTerms
-      .replace(/<[^>]+>|\*\*|^# |^\d+\. /gm, "")
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
-    expect(plain(textOf(standardTerms))).toBe(plain(source));
-  });
-
   it("corrects “State of” for the District of Columbia on the cover page", () => {
     const dc = { governingLaw: "District of Columbia" };
     expect(textOf(build(dc).coverPage)).toContain("is replaced with “the laws of the”");
@@ -104,8 +96,78 @@ describe("buildDocument", () => {
   });
 
   it("fails if the template no longer has an expected blank", () => {
-    const changed = { ...templates, coverPage: templates.coverPage.replace("[Fill in state]", "") };
-    expect(() => buildDocument(changed, COMPLETE_FORM)).toThrow("Fill in state");
+    const changed = { ...nda, coverPage: nda.coverPage!.replace("[Fill in state]", "") };
+    expect(() => buildDocument(changed, NDA_VALUES)).toThrow("Fill in state");
+  });
+});
+
+describe.each(Object.values(library))("the standard terms of the $name", (document) => {
+  const { standardTerms } = buildDocument(document, {});
+
+  it("keep their wording and leave no markup", () => {
+    const words = (text: string) => text.replace(/\s+/g, " ").trim();
+    const source = document.standardTerms
+      .replace(/<(https:[^>]+)>/g, "$1")
+      .replace(/<[^>]+>|\*\*|^# /gm, "")
+      .replace(/^ *(\d+|[a-z]+)\. /gm, "")
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+    expect(words(textOf(standardTerms))).toBe(words(source));
+    expect(textOf(standardTerms)).not.toMatch(/<|>|\*\*/);
+  });
+
+  it("highlight the terms that the cover page explains", () => {
+    const terms = standardTerms.flatMap(blockRuns).filter((run) => run.term);
+    const spans = document.standardTerms.match(/class="[a-z]+_link"/g) ?? [];
+    expect(terms).toHaveLength(spans.length);
+  });
+
+  it("contain every clause they refer to", () => {
+    const numbers = new Set<string>();
+    let parent = "";
+    for (const block of standardTerms) {
+      if (block.type !== "clause") continue;
+      if (block.depth < 2) parent = block.number.replace(/\.$/, "");
+      numbers.add(block.depth === 2 ? `${parent}(${block.number[0]})` : parent);
+      // Some clauses list their items inside a sentence instead: "(a) ...; (b) ...".
+      for (const [item] of textOf([block]).matchAll(/\([a-z]\)/g)) numbers.add(parent + item);
+    }
+    const external = /SCCs|UK Addendum|Data Protection Act/;
+    const cited = standardTerms
+      .map((block) => textOf([block]))
+      .filter((text) => !external.test(text))
+      .flatMap((text) => [...text.matchAll(/Section (\d+(?:\.\d+)?(?:\([a-z]\))?)/g)])
+      .map((match) => match[1]);
+    expect(cited.filter((number) => !numbers.has(number))).toEqual([]);
+  });
+});
+
+const generated = Object.values(library).filter((document) => !document.coverPage);
+
+describe.each(generated)("the cover page of the $name", (document) => {
+  it("shows every answer, and None for blank optional fields", () => {
+    const all = fillIn(document, { optional: true });
+    const text = textOf(buildDocument(document, all).coverPage);
+    for (const value of Object.values(all)) {
+      expect(text).toContain(value === "2026-12-24" ? "December 24, 2026" : value);
+    }
+    expect(text).not.toContain("None");
+    expect(textOf(buildDocument(document, fillIn(document)).coverPage)).toContain("None");
+  });
+
+  it("marks what is still missing", () => {
+    const kinds = (values: Values) =>
+      buildDocument(document, values).coverPage.flatMap(blockRuns).map((run) => run.kind);
+    expect(kinds({})).toContain("missing");
+    expect(kinds(fillIn(document))).not.toContain("missing");
+  });
+
+  it("links to the standard terms and credits Common Paper", () => {
+    const { coverPage } = buildDocument(document, {});
+    const text = textOf(coverPage);
+    expect(text).toContain("that the Standard Terms below refer to");
+    expect(text).toContain(`Common Paper ${document.name}`);
+    expect(text).toContain("CC BY 4.0. Changes made with Prelegal");
+    expect(text).not.toContain("null");
   });
 });
 
@@ -118,9 +180,9 @@ describe("formatDate", () => {
 
 describe("documentFilename", () => {
   it("uses safe versions of the company names", () => {
-    expect(documentFilename(COMPLETE_FORM)).toBe(
-      "Mutual-NDA_Northwind-Robotics-Inc_Harbor-Pine-LLC.pdf",
+    expect(documentFilename(nda, NDA_VALUES)).toBe(
+      "Mutual-Non-Disclosure-Agreement_Northwind-Robotics-Inc_Harbor-Pine-LLC.pdf",
     );
-    expect(documentFilename({ ...COMPLETE_FORM, party1Company: "../a/b" })).toContain("_a-b_");
+    expect(documentFilename(nda, { ...NDA_VALUES, party1Company: "../a/b" })).toContain("_a-b_");
   });
 });

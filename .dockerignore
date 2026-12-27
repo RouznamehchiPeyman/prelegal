@@ -1,6 +1,7 @@
 # Allow only what the build needs, so secrets such as .env can't get in.
 *
 !catalog.json
+!documents.json
 !templates
 !frontend
 !backend
