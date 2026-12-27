@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import type { LegalDocument } from "@/lib/document";
 import type { Block, Run } from "@/lib/markdown";
+import { Disclaimer } from "./Disclaimer";
 
 function Runs({ runs }: { runs: Run[] }) {
   return runs.map((run, i) => {
@@ -118,6 +119,7 @@ function PreviewBlock({ block }: { block: Block }) {
 export function DocumentPreview({ document }: { document?: LegalDocument }) {
   return (
     <section className="preview" aria-label="Document preview">
+      <Disclaimer />
       {!document && (
         <p className="placeholder">Your document will appear here once you choose one in the chat.</p>
       )}

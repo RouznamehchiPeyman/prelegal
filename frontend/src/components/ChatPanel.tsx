@@ -4,18 +4,10 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import type { useChat } from "@/hooks/useChat";
 
 const MAX_LENGTH = 4000;
-
-const subscribeToNothing = () => () => {};
-
-/** False in the server-rendered page, true once React has taken over in the browser. */
-function useHydrated(): boolean {
-  return useSyncExternalStore(subscribeToNothing, () => true, () => false);
-}
 
 /** Enter sends the message, unless it's finishing a character in an input method. */
 function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -26,8 +18,12 @@ function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
   event.currentTarget.form?.requestSubmit();
 }
 
-export function ChatPanel({ messages, busy, error, send }: ReturnType<typeof useChat>) {
-  const hydrated = useHydrated();
+interface Props extends ReturnType<typeof useChat> {
+  /** Stops new messages for a reason other than waiting for an answer. */
+  locked: boolean;
+}
+
+export function ChatPanel({ messages, busy, error, send, locked }: Props) {
   const [draft, setDraft] = useState("");
   const excess = draft.trim().length - MAX_LENGTH;
   const problem = excess > 0 ? `Your message is ${excess} characters too long.` : error;
@@ -41,7 +37,7 @@ export function ChatPanel({ messages, busy, error, send }: ReturnType<typeof use
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const text = draft.trim();
-    if (!text || busy || excess > 0) return;
+    if (!text || busy || locked || excess > 0) return;
     setDraft("");
     if (!(await send(text))) setDraft(text);
     // Clicking Send moves the cursor out of the box, so put it back.
@@ -79,7 +75,7 @@ export function ChatPanel({ messages, busy, error, send }: ReturnType<typeof use
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={sendOnEnter}
         />
-        <button type="submit" className="primary" disabled={!hydrated || busy || excess > 0}>
+        <button type="submit" className="primary" disabled={busy || locked || excess > 0}>
           Send
         </button>
       </form>

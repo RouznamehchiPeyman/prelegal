@@ -62,17 +62,22 @@ Backend available at http://localhost:8000 (set `PRELEGAL_PORT` to use another p
 Built:
 - Template dataset (PL-2): 12 Common Paper templates in `templates/`, indexed by `catalog.json`.
 - Document creator (PL-3): live preview, validation and PDF download, all in the browser. The templates are read at build time.
-- V1 foundation (PL-4): one Docker container, started and stopped by the scripts in `scripts/`. FastAPI serves the static frontend and `/api/health`, with API docs at `/api/docs`. SQLite is recreated at every start with an empty `users` table (`email`, `password_hash`), which only the health check uses.
-- AI chat (PL-5), which replaced the form. `POST /api/chat` gets the conversation, the chosen document and every value entered so far. It returns the `document` (null means no change), field `updates`, a `clear` list and a reply. The browser validates each value before using it. Nothing is saved on the server.
+- V1 foundation (PL-4): one Docker container, started and stopped by the scripts in `scripts/`. FastAPI serves the static frontend and `/api/health`, with API docs at `/api/docs`. SQLite is recreated at every start.
+- AI chat (PL-5), which replaced the form. `POST /api/chat` gets the conversation, the chosen document and every value entered so far. It returns the `document` (null means no change), field `updates`, a `clear` list and a reply. The browser validates each value before using it.
 - All 11 documents (PL-6), chosen in the chat. The Mutual NDA and its cover page count as one. The AI offers the closest document if the user wants an unsupported one.
   - `documents.json` lists every field, and which ones each document requires. The backend and frontend both read it, so a new field is added there. A new document also needs its template and a `catalog.json` entry. Documents share field ids, so values carry over when the user switches. `requiredWith` makes a field required once another one is filled.
   - Backend: `llm.py` (LiteLLM call), `documents/` (library, prompt and answer schema), `routers/chat.py`.
   - Frontend, in `lib/`: `templates.ts` (loads the library), `validate.ts`, `turn.ts` (applies answers, and adds a question if details are missing and the AI's reply has no question mark), `markdown.ts` (parses templates), `nda-cover.ts` (the NDA's own cover page), `cover-page.ts` (a generated one for the rest).
 - The cursor returns to the message box after every answer or error (PL-6, in `ChatPanel.tsx`).
 - The color scheme above, on the whole page.
+- Users and saved documents (PL-7):
+  - Backend: `auth.py` (Argon2 password hashes, 7-day sessions in an HttpOnly cookie, `CurrentUser`), `routers/auth.py`, `routers/documents.py` (every query checks the owner, and someone else's document is a 404) and `documents/saved.py` (checks sizes, dates and terms, using `documents.json` and the same limits as `validate.ts`). Each save must name the version it is based on, or it gets a 409. `main.py` refuses requests over 2 MB, and `text.py` refuses text that can't be stored. The chat needs a signed-in user.
+  - Frontend pages: `/` (My documents), `/document/?id=`, `/signin/` and `/signup/`. The browser saves after every answer once a document is chosen, with the last 100 messages.
+  - Signing out reloads every open tab, so the next user of the browser sees nothing of the last one's.
+  - A draft disclaimer (`DISCLAIMER` in `lib/document.ts`) on every screen and PDF page.
 
 Not built yet:
-- Sign up and sign in.
+- Password reset, email confirmation, deleting documents, and a limit on sign-in attempts.
 
 Tests, from the project root:
 
@@ -84,6 +89,12 @@ uv run --no-project python -m unittest discover tests    # templates and documen
 ```
 
 Known limits:
+- The server doesn't check that the Mutual NDA's governing law is a US state, or which characters the PDF font can draw. The browser checks both again when it opens a document.
+- If a session ends during a chat (7 days after signing in), the message just sent is lost, and so is a chat with no document chosen yet.
+- If a save fails after the user has left the document, its last answer is lost without a message.
+- If the server saves but its reply is lost, "Save again" adds a second copy of a new document, or asks to load the latest version of an existing one.
+- A click on My documents is ignored if a new document gets its address before the list has loaded.
+- If the same document is open in two places, only the first save is kept. The other place is asked to load the latest version.
 - The follow-up check only looks for a question mark, so an unrelated question counts.
 - The Mutual NDA's governing law must be a US state or the District of Columbia. The other documents accept any law.
 - The PDF font only draws Latin, Greek and Cyrillic characters. Other characters are rejected.

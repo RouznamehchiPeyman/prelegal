@@ -100,3 +100,8 @@ export function missingFields(document: DocumentType, values: Values): string[] 
     (id) => !current[id] && isRequired(document.fields[id], current),
   );
 }
+
+export function describeProgress(missing: number): string {
+  if (!missing) return "Ready to download";
+  return `${missing} ${missing === 1 ? "detail" : "details"} left to complete`;
+}

@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from "@react-pdf/renderer";
-import type { LegalDocument } from "@/lib/document";
+import { DISCLAIMER, type LegalDocument } from "@/lib/document";
 import type { Block, Run } from "@/lib/markdown";
 
 const LONG_WORD = 24;
@@ -84,6 +84,15 @@ const styles = StyleSheet.create({
     right: 62,
     textAlign: "center",
     fontSize: 8.5,
+  },
+  disclaimer: {
+    position: "absolute",
+    top: 763,
+    left: 62,
+    right: 62,
+    textAlign: "center",
+    fontSize: 8,
+    color: "#555555",
   },
 });
 
@@ -194,6 +203,9 @@ export function DocumentPdf({ document }: { document: LegalDocument }) {
             style={styles.pageNumber}
             render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`}
           />
+          <Text fixed style={styles.disclaimer}>
+            {DISCLAIMER}
+          </Text>
         </Page>
       ))}
     </Document>

@@ -7,13 +7,13 @@ A platform for drafting common legal agreement
 
 ## Run it
 
-Prelegal creates legal documents, such as NDAs and cloud service agreements, through a chat with AI and downloads them as PDFs. It needs [Docker](https://docs.docker.com/get-started/get-docker/) and an OpenAI API key, in a file named `.env` in this folder:
+Prelegal creates legal documents, such as NDAs and cloud service agreements, through a chat with AI and downloads them as PDFs. Users sign up, and can come back to the documents they made. The documents are drafts and are subject to legal review. It needs [Docker](https://docs.docker.com/get-started/get-docker/) and an OpenAI API key, in a file named `.env` in this folder:
 
 ```
 OPENAI_API_KEY=your-key
 ```
 
-Chat messages and the document's details are sent to OpenAI, which charges for each message. Prelegal doesn't save them.
+Chat messages and the document's details are sent to OpenAI, which charges for each message. Prelegal saves them, with the user's email and hashed password, until the next start.
 
 | | Start | Stop |
 |---|---|---|
