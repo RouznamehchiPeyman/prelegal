@@ -2,7 +2,7 @@
 
 Prelegal is a web app that drafts common legal agreements through a chat with AI. You describe what you need, the AI helps you choose a document and asks for the details, and the agreement fills in beside the chat. When it is complete, you download it as a PDF.
 
-> **About this project:** it started as a project in Ed Donner's AI Coder course, and was built with [Claude Code](https://claude.com/claude-code), Anthropic's AI coding tool. It is a portfolio project in progress. It runs on your own computer and isn't hosted online.
+> **About this project:** it started as a project in Ed Donner's AI Coder course, and was built with [Claude Code](https://claude.com/claude-code), Anthropic's AI coding tool. **Status: Working prototype.** It runs on your own computer and isn't hosted online.
 >
 > The documents it creates are drafts, not legal advice. Have a lawyer check them before you use or sign them.
 
