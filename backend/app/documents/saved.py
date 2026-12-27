@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.documents.library import FIELDS
 from app.documents.turn import DocumentId, FieldId
+from app.text import Text
 
 # The same limits as in the frontend's validate.ts.
 FIRST_YEAR, LAST_YEAR = 2000, 2099
@@ -43,7 +44,7 @@ class SavedMessage(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     role: Literal["user", "assistant"]
-    content: str = Field(max_length=10_000)
+    content: Text = Field(max_length=10_000)
 
 
 class DocumentContent(BaseModel):
@@ -52,7 +53,7 @@ class DocumentContent(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     document: DocumentId
-    fields: dict[FieldId, str]
+    fields: dict[FieldId, Text]
     messages: Annotated[list[SavedMessage], Field(max_length=100)]
 
     @model_validator(mode="after")

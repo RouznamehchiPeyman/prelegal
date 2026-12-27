@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.auth import current_user
@@ -24,6 +25,13 @@ async def limit_body_size(
     if int(request.headers.get("content-length", 0)) > MAX_BODY_BYTES:
         return JSONResponse({"detail": "The request is too large."}, 413)
     return await call_next(request)
+
+
+async def refuse_invalid_data(request: Request, error: RequestValidationError) -> JSONResponse:
+    """Answer without repeating what was sent, which could be a password."""
+    return JSONResponse(
+        {"detail": "Something entered isn't valid. Please check it and try again."}, 422
+    )
 
 
 async def set_cache_control(
@@ -59,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
     )
     app.state.settings = settings
+    app.exception_handler(RequestValidationError)(refuse_invalid_data)
     app.middleware("http")(limit_body_size)
     app.middleware("http")(set_cache_control)
     app.include_router(health.router, prefix="/api")

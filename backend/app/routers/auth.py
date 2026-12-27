@@ -18,11 +18,12 @@ from app.auth import (
     passwords,
 )
 from app.database import Database
+from app.text import Text
 
 router = APIRouter(prefix="/auth")
 
 Email = Annotated[
-    str,
+    Text,
     StringConstraints(
         strip_whitespace=True, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
     ),
@@ -33,13 +34,13 @@ class Credentials(BaseModel):
     """What the user enters to sign in."""
 
     email: Email
-    password: str = Field(max_length=128)
+    password: Text = Field(max_length=128)
 
 
 class NewCredentials(Credentials):
     """What the user enters to sign up."""
 
-    password: str = Field(min_length=8, max_length=128)
+    password: Text = Field(min_length=8, max_length=128)
 
 
 def _start_session(request: Request, response: Response, db: sqlite3.Connection, user: User) -> User:

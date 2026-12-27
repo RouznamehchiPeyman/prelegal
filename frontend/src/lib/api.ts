@@ -35,7 +35,6 @@ export class ApiError extends Error {
 }
 
 const UNAVAILABLE = "Prelegal isn't available right now. Please try again.";
-const INVALID = "Something entered isn't valid. Please check it and try again.";
 export const SIGN_IN = "/api/auth/signin";
 
 /** Send a request, and throw an error the user can read if it fails. */
@@ -51,8 +50,7 @@ export async function callApi<T>(method: string, path: string, body?: object): P
   // The session has ended. On the sign-in page itself, it means a wrong password.
   if (response.status === 401 && path !== SIGN_IN) window.location.replace("/signin/");
   if (!response.ok) {
-    const fallback = response.status === 422 ? INVALID : UNAVAILABLE;
-    throw new ApiError(typeof data.detail === "string" ? data.detail : fallback, response.status);
+    throw new ApiError(typeof data.detail === "string" ? data.detail : UNAVAILABLE, response.status);
   }
   return data;
 }
