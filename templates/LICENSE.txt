@@ -4,9 +4,26 @@ Attribution 4.0 International License (CC BY 4.0).
 License summary: https://creativecommons.org/licenses/by/4.0/
 Full legal text: https://creativecommons.org/licenses/by/4.0/legalcode
 
-The agreement templates are by Common Paper (https://commonpaper.com) and were
-copied from https://github.com/CommonPaper. Their text is unmodified; files were
-renamed. The exact source of each file is listed in ../catalog.json.
+The agreement templates are by Common Paper (https://commonpaper.com). Their
+text is unmodified; files were renamed. They were copied from these
+repositories, whose READMEs state the CC BY 4.0 license:
+
+- https://github.com/CommonPaper/AI-Addendum
+- https://github.com/CommonPaper/BAA
+- https://github.com/CommonPaper/CSA
+- https://github.com/CommonPaper/DPA
+- https://github.com/CommonPaper/Design-Partner-Agreement
+- https://github.com/CommonPaper/Mutual-NDA
+- https://github.com/CommonPaper/PSA
+- https://github.com/CommonPaper/Partnership-Agreement
+- https://github.com/CommonPaper/Pilot-Agreement
+- https://github.com/CommonPaper/SLA
+- https://github.com/CommonPaper/Software-License-Agreement
+
+The exact source file and commit of each template is listed in ../catalog.json.
+
+The templates are provided as they are, without warranties; see section 5 of the
+license. Common Paper doesn't endorse Prelegal.
 
 If you share these templates or documents adapted from them, credit Common
 Paper, link to the license and say whether you made changes.
