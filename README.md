@@ -2,21 +2,31 @@
 
 Prelegal is a web app that drafts common legal agreements through a chat with AI. You describe what you need, the AI helps you choose a document and asks for the details, and the agreement fills in beside the chat. When it is complete, you download it as a PDF.
 
+![The AI chat beside a completed cloud service agreement](docs/screenshots/chat.png)
+
+_The AI chat fills in the agreement beside it. All names and companies in the screenshots are made up._
+
 > **About this project:** it started as a project in Ed Donner's AI Coder course, and was built with [Claude Code](https://claude.com/claude-code), Anthropic's AI coding tool. **Status: Working prototype.** It runs on your own computer and isn't hosted online.
 >
 > The documents it creates are drafts, not legal advice. Have a lawyer check them before you use or sign them.
 
 ## Screenshots
 
-_Screenshots will be added here._
+<img src="docs/screenshots/pdf.png" alt="First page of the downloaded PDF" width="420">
 
-<!--
-Save the images in docs/screenshots/, then replace the line above with:
+_The first page of the downloaded PDF._
 
-![Chat with the live document preview](docs/screenshots/chat.png)
-![My documents](docs/screenshots/my-documents.png)
-![The finished PDF](docs/screenshots/pdf.png)
--->
+![Anna's document list, with two documents](docs/screenshots/anna-documents.png)
+
+_Anna's documents: one is ready to download, and one still needs details._
+
+![Tom's document list, with one document](docs/screenshots/tom-documents.png)
+
+_Tom's documents. Each user sees only their own._
+
+![The sign-in page](docs/screenshots/sign-in.png)
+
+_The sign-in page._
 
 ## Features
 
@@ -103,7 +113,7 @@ uv run --no-project python -m unittest discover tests
 
 - It isn't ready to be put online: there is no password reset, email confirmation or limit on sign-in attempts, and the container runs as root.
 - Accounts and documents are erased at every start, and users can't delete a document themselves.
-- Only the mutual NDA is known to have been completed with the real AI. The other documents are tested with a fake one.
+- Only the mutual NDA and the cloud service agreement are known to have been completed with the real AI. The other documents are tested with a fake one.
 - The browser tests only use Chromium. The Windows scripts haven't been tested, and the Linux scripts haven't been tested on Linux.
 - The PDF font only covers Latin, Greek and Cyrillic characters, so others are refused.
 - If the same document is open in two places, only the first save is kept. The other place is asked to load the latest version.
