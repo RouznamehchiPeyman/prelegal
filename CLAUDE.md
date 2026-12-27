@@ -98,5 +98,5 @@ Known limits:
 - The follow-up check only looks for a question mark, so an unrelated question counts.
 - The Mutual NDA's governing law must be a US state or the District of Columbia. The other documents accept any law.
 - The PDF font only draws Latin, Greek and Cyrillic characters. Other characters are rejected.
-- Only the Mutual NDA is known to have been completed with the real AI. The automated browser tests only use Chromium.
+- Only the Mutual NDA and the Cloud Service Agreement are known to have been completed with the real AI. The automated browser tests only use Chromium.
 - A lawyer hasn't checked the generated cover page's wording, the required fields, or showing empty optional fields as "None".
