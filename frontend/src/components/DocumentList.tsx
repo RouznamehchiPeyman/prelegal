@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { callApi, type DocumentSummary } from "@/lib/api";
+import { callApi, type DocumentSummary, SAVED_LATE } from "@/lib/api";
 import type { Library } from "@/lib/library";
 import { describeProgress, missingFields } from "@/lib/validate";
 import { Disclaimer } from "./Disclaimer";
@@ -39,9 +39,13 @@ export function DocumentList({ library }: { library: Library }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    callApi<DocumentSummary[]>("GET", "/api/documents").then(setDocuments, (error: Error) =>
-      setError(error.message),
-    );
+    const load = () =>
+      callApi<DocumentSummary[]>("GET", "/api/documents").then(setDocuments, (error: Error) =>
+        setError(error.message),
+      );
+    load();
+    window.addEventListener(SAVED_LATE, load);
+    return () => window.removeEventListener(SAVED_LATE, load);
   }, []);
 
   return (

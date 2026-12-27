@@ -28,6 +28,7 @@ CREATE TABLE documents (
     document TEXT NOT NULL,
     fields TEXT NOT NULL,
     messages TEXT NOT NULL,
+    version INTEGER NOT NULL DEFAULT 1,
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ'))
 ) STRICT;
 CREATE INDEX documents_by_user ON documents (user_id, updated_at);

@@ -9,25 +9,32 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.documents.library import FIELDS
 from app.documents.turn import DocumentId, FieldId
 
+# The same limits as in the frontend's validate.ts.
+FIRST_YEAR, LAST_YEAR = 2000, 2099
 MAX_LENGTH = 200
 MAX_LONG_LENGTH = 1000
+MAX_LONG_LINES = 20
+
+
+def _is_date(value: str) -> bool:
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        return False
+    return parsed.isoformat() == value and FIRST_YEAR <= parsed.year <= LAST_YEAR
 
 
 def is_valid(field: dict, value: str) -> bool:
-    """Check a value's size and format. A blank is always allowed."""
-    if not value:
-        return True
-    match field.get("kind"):
-        case "date":
-            try:
-                return date.fromisoformat(value).isoformat() == value
-            except ValueError:
-                return False
-        case "term":
-            return value == field["openEnded"] or bool(re.fullmatch("[1-9][0-9]?", value))
-        case "long":
-            return len(value) <= field.get("maxLength", MAX_LONG_LENGTH)
-    return len(value) <= field.get("maxLength", MAX_LENGTH)
+    """Check a value's size and format. Only a term can't be blank."""
+    kind = field.get("kind")
+    if kind == "term":
+        return value == field["openEnded"] or bool(re.fullmatch("[1-9][0-9]?", value))
+    if kind == "date":
+        return not value or _is_date(value)
+    long = kind == "long"
+    max_length = field.get("maxLength", MAX_LONG_LENGTH if long else MAX_LENGTH)
+    max_lines = field.get("maxLines", MAX_LONG_LINES if long else 1)
+    return len(value) <= max_length and value.count("\n") < max_lines
 
 
 class SavedMessage(BaseModel):
@@ -55,3 +62,9 @@ class DocumentContent(BaseModel):
         if invalid:
             raise ValueError(f"Invalid values: {', '.join(invalid)}")
         return self
+
+
+class VersionedDocument(DocumentContent):
+    """A saved document. Its version goes up with every save."""
+
+    version: int = Field(ge=1, le=2**63 - 2)

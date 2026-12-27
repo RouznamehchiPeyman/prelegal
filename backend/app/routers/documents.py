@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from app.auth import CurrentUser
 from app.database import Database
-from app.documents.saved import DocumentContent
+from app.documents.saved import DocumentContent, VersionedDocument
 
 router = APIRouter(prefix="/documents")
 
@@ -25,10 +25,11 @@ class DocumentSummary(BaseModel):
     updated_at: str
 
 
-class SavedId(BaseModel):
-    """The id of a newly saved document."""
+class SavedVersion(BaseModel):
+    """Which document was saved, and its new version."""
 
     id: int
+    version: int
 
 
 @router.get("")
@@ -46,7 +47,7 @@ def list_documents(user: CurrentUser, db: Database) -> list[DocumentSummary]:
 
 
 @router.post("", status_code=201)
-def create_document(content: DocumentContent, user: CurrentUser, db: Database) -> SavedId:
+def create_document(content: DocumentContent, user: CurrentUser, db: Database) -> SavedVersion:
     """Save a new document for the user."""
     saved = content.model_dump()
     with db:
@@ -54,41 +55,44 @@ def create_document(content: DocumentContent, user: CurrentUser, db: Database) -
             "INSERT INTO documents (user_id, document, fields, messages) VALUES (?, ?, ?, ?)",
             [user.id, content.document, json.dumps(saved["fields"]), json.dumps(saved["messages"])],
         )
-    return SavedId(id=cursor.lastrowid)
+    return SavedVersion(id=cursor.lastrowid, version=1)
 
 
 @router.get("/{id}")
-def open_document(id: DocumentKey, user: CurrentUser, db: Database) -> DocumentContent:
+def open_document(id: DocumentKey, user: CurrentUser, db: Database) -> VersionedDocument:
     """Open one of the user's documents."""
     row = db.execute(
-        "SELECT document, fields, messages FROM documents WHERE id = ? AND user_id = ?",
+        "SELECT document, fields, messages, version FROM documents WHERE id = ? AND user_id = ?",
         [id, user.id],
     ).fetchone()
     if row is None:
         raise HTTPException(404, "Document not found.")
-    return DocumentContent(
-        document=row[0], fields=json.loads(row[1]), messages=json.loads(row[2])
+    return VersionedDocument(
+        document=row[0], fields=json.loads(row[1]), messages=json.loads(row[2]), version=row[3]
     )
 
 
-@router.put("/{id}", status_code=204)
+@router.put("/{id}")
 def save_document(
-    id: DocumentKey, content: DocumentContent, user: CurrentUser, db: Database
-) -> None:
-    """Replace one of the user's documents."""
+    id: DocumentKey, content: VersionedDocument, user: CurrentUser, db: Database
+) -> SavedVersion:
+    """Replace one of the user's documents, unless it changed since it was opened."""
     saved = content.model_dump()
     with db:
         cursor = db.execute(
-            "UPDATE documents SET document = ?, fields = ?, messages = ?,"
-            " updated_at = strftime('%Y-%m-%dT%H:%M:%fZ') WHERE id = ? AND user_id = ?",
+            "UPDATE documents SET document = ?, fields = ?, messages = ?, version = version + 1,"
+            " updated_at = strftime('%Y-%m-%dT%H:%M:%fZ')"
+            " WHERE id = ? AND user_id = ? AND version = ?",
             [
                 content.document,
                 json.dumps(saved["fields"]),
                 json.dumps(saved["messages"]),
                 id,
                 user.id,
+                content.version,
             ],
         )
     if cursor.rowcount == 0:
-        # The same answer for a missing document and someone else's.
-        raise HTTPException(404, "Document not found.")
+        open_document(id, user, db)  # Not found, if it's missing or someone else's.
+        raise HTTPException(409, "This document was changed somewhere else.")
+    return SavedVersion(id=id, version=content.version + 1)

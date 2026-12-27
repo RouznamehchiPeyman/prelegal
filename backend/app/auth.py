@@ -16,6 +16,8 @@ SESSION_COOKIE = "prelegal_session"
 SESSION_SECONDS = 7 * 24 * 60 * 60
 
 passwords = PasswordHash.recommended()
+# Checked when an email is unknown, so that the answer takes as long as for a known one.
+DUMMY_HASH = passwords.hash("")
 
 
 class User(BaseModel):

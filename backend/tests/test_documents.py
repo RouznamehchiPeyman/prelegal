@@ -8,7 +8,8 @@ CONTENT = {
     "fields": {"party1Company": "Northwind", "effectiveDate": "2026-12-24", "mndaTerm": "2"},
     "messages": [{"role": "user", "content": "An NDA for Northwind"}],
 }
-CHANGED = CONTENT | {"fields": {"party1Company": "Harbor"}}
+OPENED = CONTENT | {"version": 1}
+CHANGED = OPENED | {"fields": {"party1Company": "Harbor"}}
 
 
 @pytest.fixture
@@ -20,12 +21,19 @@ def ada_document(ada):
 
 
 def test_a_saved_document_can_be_opened_again(ada, ada_document):
-    assert ada.get(ada_document).json() == CONTENT
+    assert ada.get(ada_document).json() == OPENED
 
 
 def test_a_document_can_be_changed(ada, ada_document):
-    assert ada.put(ada_document, json=CHANGED).status_code == 204
-    assert ada.get(ada_document).json() == CHANGED
+    response = ada.put(ada_document, json=CHANGED)
+    assert response.json() == {"id": 1, "version": 2}
+    assert ada.get(ada_document).json() == CHANGED | {"version": 2}
+
+
+def test_a_save_based_on_an_old_version_is_refused(ada, ada_document):
+    ada.put(ada_document, json=CHANGED)
+    assert ada.put(ada_document, json=OPENED).status_code == 409
+    assert ada.get(ada_document).json() == CHANGED | {"version": 2}
 
 
 def test_the_list_has_the_latest_change_first(ada, ada_document):
@@ -45,7 +53,7 @@ def test_a_user_cannot_open_another_users_document(ada_document, bob):
 
 def test_a_user_cannot_change_another_users_document(ada, ada_document, bob):
     assert bob.put(ada_document, json=CHANGED).status_code == 404
-    assert ada.get(ada_document).json() == CONTENT
+    assert ada.get(ada_document).json() == OPENED
 
 
 def test_a_user_cannot_list_another_users_documents(ada_document, bob):
@@ -88,7 +96,11 @@ def test_documents_need_a_signed_in_user(client, ada_document):
         {"fields": {"purpose": "x" * 1001}},
         {"fields": {"effectiveDate": "tomorrow"}},
         {"fields": {"effectiveDate": "2026-02-30"}},
+        {"fields": {"effectiveDate": "0001-01-01"}},
         {"fields": {"mndaTerm": "100"}},
+        {"fields": {"mndaTerm": ""}},
+        {"fields": {"purpose": "x" + "\n" * 100}},
+        {"fields": {"party1Company": "North\nwind"}},
         {"messages": [{"role": "system", "content": "Hi"}]},
         {"messages": [{"role": "user", "content": "x" * 10_001}]},
         {"messages": CONTENT["messages"] * 101},
@@ -96,8 +108,8 @@ def test_documents_need_a_signed_in_user(client, ada_document):
 )
 def test_invalid_or_large_data_is_refused(ada, ada_document, change):
     assert ada.post("/api/documents", json=CONTENT | change).status_code == 422
-    assert ada.put(ada_document, json=CONTENT | change).status_code == 422
-    assert ada.get(ada_document).json() == CONTENT
+    assert ada.put(ada_document, json=OPENED | change).status_code == 422
+    assert ada.get(ada_document).json() == OPENED
 
 
 def test_a_very_large_request_is_refused(ada, ada_document):

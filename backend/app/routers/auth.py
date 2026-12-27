@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.auth import (
+    DUMMY_HASH,
     SESSION_COOKIE,
     SESSION_SECONDS,
     CurrentUser,
@@ -42,7 +43,8 @@ class NewCredentials(Credentials):
 
 
 def _start_session(request: Request, response: Response, db: sqlite3.Connection, user: User) -> User:
-    """Sign the user in with a cookie that page scripts can't read."""
+    """End the browser's last session, and start one in a cookie that page scripts can't read."""
+    delete_session(db, request.cookies.get(SESSION_COOKIE, ""))
     response.set_cookie(
         SESSION_COOKIE,
         create_session(db, user.id),
@@ -74,7 +76,8 @@ def sign_in(entered: Credentials, request: Request, response: Response, db: Data
     row = db.execute(
         "SELECT id, email, password_hash FROM users WHERE email = ?", [entered.email]
     ).fetchone()
-    if row is None or not passwords.verify(entered.password, row[2]):
+    correct = passwords.verify(entered.password, row[2] if row else DUMMY_HASH)
+    if row is None or not correct:
         raise HTTPException(401, "The email or password is wrong.")
     return _start_session(request, response, db, User(id=row[0], email=row[1]))
 

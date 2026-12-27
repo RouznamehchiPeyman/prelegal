@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@/hooks/useChat";
-import { callApi, type SavedDocument } from "@/lib/api";
-import { type Message, todayIso } from "@/lib/chat";
+import { ApiError, callApi, SAVED_LATE, type SavedDocument } from "@/lib/api";
+import { type Message, messagesToSave, todayIso } from "@/lib/chat";
 import { buildDocument, documentFilename } from "@/lib/document";
 import type { Library } from "@/lib/library";
 import {
@@ -19,14 +19,15 @@ import { ChatPanel } from "./ChatPanel";
 import { DocumentPreview } from "./DocumentPreview";
 
 type DownloadState = "idle" | "working" | "failed";
-type SaveState = "none" | "saved" | "failed";
+type SaveState = "none" | "working" | "saved" | "failed" | "outdated";
+
+interface Stored {
+  id: number;
+  version: number;
+}
 
 /** The document so far is always sent, so older messages can be left out. */
 const MAX_MESSAGES = 40;
-
-/** What the server lets a document keep of its conversation. */
-const MAX_SAVED_MESSAGES = 100;
-const MAX_SAVED_LENGTH = 10_000;
 
 function saveFile(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -43,10 +44,15 @@ interface Props {
   /** Both are missing for a new document. */
   savedId: string | null;
   saved?: SavedDocument;
+  /** Called when a new document is first saved, if the user is still here. */
+  onCreated: (id: string) => void;
 }
 
-export function DocumentCreator({ library, savedId, saved }: Props) {
-  const [id, setId] = useState(savedId);
+export function DocumentCreator({ library, savedId, saved, onCreated }: Props) {
+  const [stored, setStored] = useState<Stored | undefined>(
+    saved && { id: Number(savedId), version: saved.version },
+  );
+  const mounted = useRef(false);
   const [draft, setDraft] = useState<Draft>(
     saved ? { documentId: saved.document, values: saved.fields } : EMPTY_DRAFT,
   );
@@ -56,6 +62,14 @@ export function DocumentCreator({ library, savedId, saved }: Props) {
     saved?.messages ?? [{ role: "assistant", content: GREETING }],
     exchange,
   );
+
+  // The AI can answer after the user has left the page.
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const chosen = draft.documentId ? library[draft.documentId] : undefined;
   const legalDocument = useMemo(
@@ -82,26 +96,21 @@ export function DocumentCreator({ library, savedId, saved }: Props) {
   /** Save the document once its type is chosen. A failure is shown, but keeps the answer. */
   async function save({ documentId, values }: Draft, messages: Message[]) {
     if (!documentId) return;
-    const content = {
-      document: documentId,
-      fields: values,
-      messages: messages.slice(-MAX_SAVED_MESSAGES).map(({ role, content }) => ({
-        role,
-        content: content.slice(0, MAX_SAVED_LENGTH),
-      })),
-    };
+    setSaving("working");
+    const content = { document: documentId, fields: values, messages: messagesToSave(messages) };
     try {
-      if (id) {
-        await callApi("PUT", `/api/documents/${id}`, content);
-      } else {
-        const created = await callApi<{ id: number }>("POST", "/api/documents", content);
-        setId(String(created.id));
-        // Reloading the page now opens this document.
-        window.history.replaceState(null, "", `/document/?id=${created.id}`);
-      }
+      const result = stored
+        ? await callApi<Stored>("PUT", `/api/documents/${stored.id}`, {
+            ...content,
+            version: stored.version,
+          })
+        : await callApi<Stored>("POST", "/api/documents", content);
+      setStored(result);
       setSaving("saved");
-    } catch {
-      setSaving("failed");
+      if (!mounted.current) window.dispatchEvent(new Event(SAVED_LATE));
+      else if (!stored) onCreated(String(result.id));
+    } catch (error) {
+      setSaving(error instanceof ApiError && error.status === 409 ? "outdated" : "failed");
     }
   }
 
@@ -137,7 +146,7 @@ export function DocumentCreator({ library, savedId, saved }: Props) {
           </p>
         </header>
 
-        <ChatPanel {...chat} />
+        <ChatPanel {...chat} locked={saving === "working" || saving === "outdated"} />
 
         {saving === "failed" && (
           <p className="error" role="alert">
@@ -149,6 +158,14 @@ export function DocumentCreator({ library, savedId, saved }: Props) {
               onClick={() => save(draft, chat.messages)}
             >
               Save again
+            </button>
+          </p>
+        )}
+        {saving === "outdated" && (
+          <p className="error" role="alert">
+            This document was changed somewhere else, so your latest changes aren&apos;t saved.{" "}
+            <button type="button" className="link" onClick={() => window.location.reload()}>
+              Load the latest version
             </button>
           </p>
         )}

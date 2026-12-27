@@ -18,7 +18,12 @@ function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
   event.currentTarget.form?.requestSubmit();
 }
 
-export function ChatPanel({ messages, busy, error, send }: ReturnType<typeof useChat>) {
+interface Props extends ReturnType<typeof useChat> {
+  /** Stops new messages for a reason other than waiting for an answer. */
+  locked: boolean;
+}
+
+export function ChatPanel({ messages, busy, error, send, locked }: Props) {
   const [draft, setDraft] = useState("");
   const excess = draft.trim().length - MAX_LENGTH;
   const problem = excess > 0 ? `Your message is ${excess} characters too long.` : error;
@@ -32,7 +37,7 @@ export function ChatPanel({ messages, busy, error, send }: ReturnType<typeof use
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const text = draft.trim();
-    if (!text || busy || excess > 0) return;
+    if (!text || busy || locked || excess > 0) return;
     setDraft("");
     if (!(await send(text))) setDraft(text);
     // Clicking Send moves the cursor out of the box, so put it back.
@@ -70,7 +75,7 @@ export function ChatPanel({ messages, busy, error, send }: ReturnType<typeof use
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={sendOnEnter}
         />
-        <button type="submit" className="primary" disabled={busy || excess > 0}>
+        <button type="submit" className="primary" disabled={busy || locked || excess > 0}>
           Send
         </button>
       </form>

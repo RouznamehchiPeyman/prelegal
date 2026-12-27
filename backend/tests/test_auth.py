@@ -1,4 +1,5 @@
 from contextlib import closing
+from unittest.mock import Mock
 
 import pytest
 
@@ -77,3 +78,19 @@ def test_an_email_can_only_be_used_once(ada, client):
 )
 def test_unusable_details_are_refused(client, change):
     assert client.post("/api/auth/signup", json=ADA | change).status_code == 422
+
+
+def test_an_unknown_email_takes_the_same_work_as_a_known_one(ada, client, monkeypatch):
+    checked = Mock(return_value=False)
+    monkeypatch.setattr("app.routers.auth.passwords.verify", checked)
+    for email in ["ada@example.com", "nobody@example.com"]:
+        client.post("/api/auth/signin", json=ADA | {"email": email})
+    assert checked.call_count == 2
+
+
+def test_the_next_user_ends_the_last_users_session(ada):
+    token = ada.cookies[SESSION_COOKIE]
+    ada.post("/api/auth/signup", json=ADA | {"email": "bob@example.com"})
+    headers = {"Cookie": f"{SESSION_COOKIE}={token}"}
+    ada.cookies.clear()
+    assert ada.get("/api/auth/me", headers=headers).status_code == 401

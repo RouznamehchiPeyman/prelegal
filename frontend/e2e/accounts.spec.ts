@@ -126,6 +126,127 @@ test("a failed save is shown and can be repeated", async ({ page }) => {
   await expect(page.getByText("Saved to My documents")).toBeVisible();
 });
 
+/** Save a document without using the screens, and return its address. */
+async function addDocument(page: Page, company: string): Promise<string> {
+  const response = await page.request.post("/api/documents", {
+    data: {
+      document: "mutual-nda",
+      fields: { party1Company: company },
+      messages: [{ role: "user", content: `Chat about ${company}` }],
+    },
+  });
+  return `/document/?id=${(await response.json()).id}`;
+}
+
+/** Hold back matching requests until the returned function is called. */
+async function hold(page: Page, url: string, method: string) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(url, async (route) => {
+    if (route.request().method() === method) await held;
+    await route.fallback();
+  });
+  return () => release();
+}
+
+test("jumping between documents in the history opens the right one", async ({ page }) => {
+  await signUp(page);
+  await addDocument(page, "Northwind");
+  await addDocument(page, "Harbor");
+  await page.goto("/");
+  await documents(page).getByRole("link", { name: "Northwind" }).click();
+  await expect(page.getByText("Chat about Northwind")).toBeVisible();
+  await page.getByRole("link", { name: "My documents" }).click();
+  await documents(page).getByRole("link", { name: "Harbor" }).click();
+  await expect(page.getByText("Chat about Harbor")).toBeVisible();
+  await page.evaluate(() => history.go(-2));
+  await expect(page.getByText("Chat about Northwind")).toBeVisible();
+  await expect(page.getByText("Chat about Harbor")).toHaveCount(0);
+});
+
+test("a new document stays on screen when it gets its address", async ({ page }) => {
+  await signUp(page);
+  const opened: string[] = [];
+  page.on("request", (request) => {
+    if (/documents\/\d+$/.test(request.url())) opened.push(request.method());
+  });
+  await createDocument(page);
+  await expect(page).toHaveURL(/id=\d+$/);
+  await expect(page.getByLabel("Your message")).toBeFocused();
+  await fakeAi(page, { reply: "Who signs?" });
+  await say(page, "Next");
+  await expect(page.getByText("Who signs?")).toBeVisible();
+  expect(opened).toEqual(["PUT"]);
+});
+
+test("a new document that is saved after leaving it appears in the list", async ({ page }) => {
+  await signUp(page);
+  await fakeAi(page, { document: "mutual-nda", updates: { party1Company: "Northwind" } });
+  const release = await hold(page, "**/api/chat", "POST");
+  await page.goto("/document/");
+  await say(page, "An NDA");
+  await page.getByRole("link", { name: "My documents" }).click();
+  await expect(page.getByText("No documents yet")).toBeVisible();
+  release();
+  await expect(documents(page)).toContainText("Northwind");
+  expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe("/");
+});
+
+test("reopening a document too early can't erase a late answer", async ({ page }) => {
+  await signUp(page);
+  const address = await addDocument(page, "Northwind");
+  await page.goto("/");
+  await documents(page).getByRole("link", { name: "Northwind" }).click();
+  await fakeAi(page, { updates: { party2Company: "Harbor" } }, { reply: "Who signs?" });
+  const release = await hold(page, "**/api/chat", "POST");
+  await say(page, "The other party is Harbor");
+  await page.getByRole("link", { name: "My documents" }).click();
+  await documents(page).getByRole("link", { name: "Northwind" }).click();
+  await expect(page.getByText("Chat about Northwind")).toBeVisible();
+  const saved = page.waitForResponse((response) => response.request().method() === "PUT");
+  release();
+  expect((await saved).status()).toBe(200);
+
+  await say(page, "Next question");
+  await expect(page.getByText("This document was changed somewhere else")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
+  await page.getByRole("button", { name: "Load the latest version" }).click();
+  await expect(page.getByText("The other party is Harbor")).toBeVisible();
+  expect(page.url()).toContain(address);
+});
+
+test("only one save runs at a time", async ({ page }) => {
+  await signUp(page);
+  await page.route("**/api/documents", (route) => route.abort(), { times: 1 });
+  await fakeAi(page, { document: "mutual-nda", reply: "Who are the parties?" });
+  await page.goto("/document/");
+  await say(page, "An NDA");
+  await expect(page.getByText("Your latest changes aren't saved.")).toBeVisible();
+  const release = await hold(page, "**/api/documents", "POST");
+  await page.getByRole("button", { name: "Save again" }).dblclick();
+  await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
+  release();
+  await expect(page.getByText("Saved to My documents")).toBeVisible();
+  await page.goto("/");
+  await expect(documents(page).getByRole("link")).toHaveCount(1);
+});
+
+test("an incomplete email is caught in the form", async ({ page }) => {
+  await page.goto("/signup/");
+  await fillIn(page, "ada@example", PASSWORD, "Create account");
+  const valid = await page
+    .getByLabel("Email")
+    .evaluate((input: HTMLInputElement) => input.checkValidity());
+  expect(valid).toBe(false);
+  await expect(page.getByRole("heading", { name: "Create your account" })).toBeVisible();
+});
+
+test("an impossible address isn't reported as an outage", async ({ page }) => {
+  await signUp(page);
+  await page.goto("/document/?id=abc");
+  await expect(page.getByText("Something entered isn't valid.")).toBeVisible();
+});
+
 test("a wrong password and a used email are explained", async ({ page }) => {
   const email = await signUp(page);
   await page.goto("/signin/");

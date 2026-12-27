@@ -60,6 +60,9 @@ export function AuthForm({ mode }: { mode: keyof typeof TEXT }) {
           <input
             id="email"
             type="email"
+            // The server's rule. The browser's own accepts an address without a dot.
+            pattern="[^@\s]+@[^@\s]+\.[^@\s]+"
+            title="A full email address, such as ada@example.com"
             autoComplete="username"
             required
             maxLength={254}
